@@ -290,6 +290,7 @@ export const LanguageData = {
     'tan': 'Return the tangent of a given number. The value passed in this function should be in radians.',
     'task': 'Create a new task or get an existing task by Id.',
     'tasks': 'Return a list with all the tasks in the current scope.',
+    'template': 'Returns a compiled template string that can be rendered on demand.',
     'thing': 'Returns a thing from a specified value. If no value is given, a new thing is returned.',
     'time_zones_info': 'Returns all available time zones in ThingsDB.',
     'timeit': 'The timeit function can be used to check the duration of some code. It only measures the execution time of the code and does not include additional change creation and does not wait for futures to be completed.',
