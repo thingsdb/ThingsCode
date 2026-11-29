@@ -151,7 +151,7 @@ export const LanguageData = {
     },
     template: {
       'len': 'Return the length of the raw template.',
-      'render': 'Render a template using the current context, unless a context is provided.'
+      'render': 'Renders a template using the current local variables, unless a context thing is provided.'
     },
     thing: {
       'assign': 'Copies properties from a given thing. Existing properties will be overwritten and new properties will be added. If this function is used on an instance of a custom Type, all properties of the source must be valid according the type specification, otherwise an exception will be raised and no properties will be copied.',
