@@ -378,24 +378,32 @@ type Backup struct {
 	ResultMessage string   `msgpack:"result_message,omitempty" json:"resultMessage,omitempty"`
 }
 
+type ConfHint struct {
+	Doc     string `msgpack:"doc,omitempty" json:"doc,omitempty"`
+	Type    string `msgpack:"type,omitempty" json:"type,omitempty"`
+	Default any    `msgpack:"default,omitempty" json:"default,omitempty"`
+	Hidden  bool   `msgpack:"hidden,omitempty" json:"hidden,omitempty"`
+}
+
 type Module struct {
-	Name            string  `msgpack:"name" json:"name"`
-	CreatedAt       uint64  `msgpack:"created_at" json:"createdAt"`
-	Status          string  `msgpack:"status" json:"status"`
-	Version         string  `msgpack:"version,omitempty" json:"version,omitempty"`
-	Schema          *uint64 `msgpack:"schema,omitempty" json:"schema,omitempty"`
-	Scope           string  `msgpack:"scope,omitempty" json:"scope,omitempty"`
-	File            string  `msgpack:"file,omitempty" json:"file,omitempty"`
-	Doc             string  `msgpack:"doc,omitempty" json:"doc,omitempty"`
-	Conf            any     `msgpack:"conf,omitempty" json:"conf,omitempty"`
-	ConfError       string  `msgpack:"conf_error,omitempty" json:"confError,omitempty"`
-	Exposes         any     `msgpack:"exposes,omitempty" json:"exposes,omitempty"`
-	Restarts        *uint64 `msgpack:"restarts,omitempty" json:"restarts,omitempty"`
-	Tasks           *uint64 `msgpack:"tasks,omitempty" json:"tasks,omitempty"`
-	GithubOwner     string  `msgpack:"github_owner,omitempty" json:"githubOwner,omitempty"`
-	GithubRef       string  `msgpack:"github_ref,omitempty" json:"githubRef,omitempty"`
-	GithubRepo      string  `msgpack:"github_repo,omitempty" json:"githubRepo,omitempty"`
-	GithubWithToken *bool   `msgpack:"github_with_token,omitempty" json:"githubWithToken,omitempty"`
+	Name            string              `msgpack:"name" json:"name"`
+	CreatedAt       uint64              `msgpack:"created_at" json:"createdAt"`
+	Status          string              `msgpack:"status" json:"status"`
+	Version         string              `msgpack:"version,omitempty" json:"version,omitempty"`
+	Schema          *uint64             `msgpack:"schema,omitempty" json:"schema,omitempty"`
+	Scope           string              `msgpack:"scope,omitempty" json:"scope,omitempty"`
+	File            string              `msgpack:"file,omitempty" json:"file,omitempty"`
+	Doc             string              `msgpack:"doc,omitempty" json:"doc,omitempty"`
+	Conf            any                 `msgpack:"conf,omitempty" json:"conf,omitempty"`
+	ConfHint        map[string]ConfHint `msgpack:"conf_hint" json:"confHint"`
+	ConfError       string              `msgpack:"conf_error,omitempty" json:"confError,omitempty"`
+	Exposes         any                 `msgpack:"exposes,omitempty" json:"exposes,omitempty"`
+	Restarts        *uint64             `msgpack:"restarts,omitempty" json:"restarts,omitempty"`
+	Tasks           *uint64             `msgpack:"tasks,omitempty" json:"tasks,omitempty"`
+	GithubOwner     string              `msgpack:"github_owner,omitempty" json:"githubOwner,omitempty"`
+	GithubRef       string              `msgpack:"github_ref,omitempty" json:"githubRef,omitempty"`
+	GithubRepo      string              `msgpack:"github_repo,omitempty" json:"githubRepo,omitempty"`
+	GithubWithToken *bool               `msgpack:"github_with_token,omitempty" json:"githubWithToken,omitempty"`
 }
 
 type Scope struct {

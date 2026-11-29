@@ -218,6 +218,13 @@ export interface Backup {
   resultMessage?: string;  // success or failed message, undefined=pending
 }
 
+export interface ConfHint {
+  doc?: string;
+  type?: string;
+  default?: string;
+  hidden?: boolean;
+}
+
 export interface Module {
   name: string;
   createdAt: number;
@@ -228,6 +235,7 @@ export interface Module {
   file?: string;  // module file loaded
   doc?: string;  // doc string, most likely a link to docs if not undefined
   conf?: Record<string, unknown>;  // optional configuration best viewed as JSON
+  confHint?: Record<string, ConfHint>;  // optional configuration hints
   confError?: string;  // optional configuration error
   exposes?: Record<string, unknown>;  // optional exposing configuration, best vieded as JSON
   restarts?: number;  // number of restarts on this node (available since ThingsDB >=1.8.9)

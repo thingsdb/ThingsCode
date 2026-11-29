@@ -3,8 +3,7 @@ import { Dialog, Flex, Button, Box, Text, Badge, Tabs, DataList, ScrollArea, Cal
 import { ExclamationTriangleIcon, CalendarIcon } from '@radix-ui/react-icons';
 import type { Module } from '../../types';
 import ExposesTab from './ExposesTab';
-import { Editor } from '@monaco-editor/react';
-import { useTheme } from '../../hooks';
+import ConfTab from './ConfTab';
 
 interface ModuleModalProps {
   onClose: (open: boolean) => void;
@@ -17,12 +16,7 @@ export default function ModuleModal({
   scope,
   module,
 }: ModuleModalProps) {
-  const { appearance } = useTheme();
   const [activeTab, setActiveTab] = useState<string>('general');
-
-  const configuration = useMemo<string | null>(() => {
-    return module.conf ? JSON.stringify(module.conf, null, 2) : null;
-  }, [module]);
 
   const exposes = useMemo<string | null>(() => {
     return module.exposes ? JSON.stringify(module.exposes, null, 2) : null;
@@ -231,40 +225,11 @@ export default function ModuleModal({
 
             {/* CONF */}
             <Tabs.Content value="conf" style={{ height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-              {configuration ? (
-                <Box
-                  style={{
-                    height: '100%',
-                    border: '1px solid var(--gray-5)',
-                    borderRadius: 'var(--radius-2)',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <Editor
-                    theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
-                    language="thingsdb"
-                    path=".ticode-procedure-code.ti"
-                    value={configuration}
-                    options={{
-                      readOnly: true,
-                      domReadOnly: true,
-                      fontSize: 12,
-                      fontFamily: 'monospace',
-                      minimap: { enabled: false },
-                      automaticLayout: true,
-                      lineNumbers: 'off',
-                      scrollbar: { vertical: 'visible', horizontal: 'visible' },
-                      tabSize: 4,
-                    }}
-                  />
-                </Box>
-              ) : (
-                <Flex align="center" justify="center" style={{ height: '100%' }}>
-                  <Text size="2" style={{ fontStyle: 'italic', color: 'var(--gray-8)' }}>
-                    No configuration for this module.
-                  </Text>
-                </Flex>
-              )}
+              <ConfTab
+                conf={module.conf}
+                confHint={module.confHint}
+                confError={module.confError}
+              />
             </Tabs.Content>
 
             {/* EXPOSES */}
