@@ -3,7 +3,7 @@ import { Card, Flex, Text } from '@radix-ui/themes';
 import { ChevronDownIcon, ChevronRightIcon } from '@radix-ui/react-icons';
 import TasksPanel from './TasksPanel';
 import ProceduresPanel from './ProceduresPanel';
-import UsersPanel from './UserPanel';
+import UsersPanel from './UsersPanel';
 import HistoryPanel from './HistoryPanel';
 import ModulesPanel from './ModulesPanel';
 

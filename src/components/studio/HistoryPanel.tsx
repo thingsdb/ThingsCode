@@ -7,11 +7,11 @@ import { errStr } from '../../utils';
 import CommitModal from './CommitModal';
 // import CommitModal from './CommitModal';
 
-interface HistorysPanelProps {
+interface HistoryPanelProps {
   scope: string;
 }
 
-export default function HistorysPanel({ scope }: HistorysPanelProps) {
+export default function HistoryPanel({ scope }: HistoryPanelProps) {
   const { emit } = useWebSocket();
   const activeId = useActiveWorkspaceId();
   const [commits, setCommits] = useState<Commit[]>([]);

@@ -1,21 +1,27 @@
-import { useState, useMemo } from 'react';
-import { Dialog, Flex, Button, Box, Text, Badge, Tabs, DataList, ScrollArea, Card } from '@radix-ui/themes';
-import { CalendarIcon } from '@radix-ui/react-icons';
+import { useState } from 'react';
+import { Dialog, Flex, Button, Box, Text, Badge, Tabs, } from '@radix-ui/themes';
 import type { Type } from '../../types';
 import { MethodsTab } from '../';
-import FieldsTab from '../FieldsTab';
+import FieldsTab from './TypeFieldsTab';
+import TypeGeneralTab from './TypeGeneralTab';
+import TypeRowTab from './TypeRowTab';
 
 interface TypeModalProps {
   onClose: (open: boolean) => void;
   tp: Type;
+  scope: string;
   onNavigateToType: (name: string) => void;
+  onRefreshType?: () => void;
 }
 
-export default function TypeModal({ onClose, tp, onNavigateToType }: TypeModalProps) {
+export default function TypeModal({
+  onClose,
+  tp,
+  scope,
+  onNavigateToType,
+  onRefreshType,
+}: TypeModalProps) {
   const [activeTab, setActiveTab] = useState<string>('general');
-
-  // Pre-calculate field names for O(1) membership checks
-  const fieldNames = useMemo(() => new Set(tp.fields.map(([name]) => name)), [tp.fields]);
 
   return (
     <Dialog.Root defaultOpen onOpenChange={onClose}>
@@ -60,65 +66,13 @@ export default function TypeModal({ onClose, tp, onNavigateToType }: TypeModalPr
           </Tabs.List>
 
           <Box pt="3" style={{ flexGrow: 1, minHeight: 0 }}>
-
             {/* GENERAL */}
             <Tabs.Content value="general" style={{ height: '100%' }}>
-              <DataList.Root size="2" style={{ '--data-list-label-width': '180px', '--data-list-row-gap': '8px' } as React.CSSProperties}>
-                <DataList.Item>
-                  <DataList.Label color="gray">Type Name</DataList.Label>
-                  <DataList.Value><Text weight="bold" color="iris">{tp.name}</Text></DataList.Value>
-                </DataList.Item>
-                <DataList.Item>
-                  <DataList.Label color="gray">Auto Index</DataList.Label>
-                  <DataList.Value>
-                    {tp.autoIndex ? (
-                      <Badge color="green" variant="outline" size="1">ON</Badge>
-                    ) : (
-                      <Badge color="gray" variant="outline" size="1">OFF</Badge>
-                    )}
-                  </DataList.Value>
-                </DataList.Item>
-                <DataList.Item>
-                  <DataList.Label color="gray">Hide ID</DataList.Label>
-                  <DataList.Value>
-                    {tp.hideId ? (
-                      <Badge color="green" variant="outline" size="1">ON</Badge>
-                    ) : (
-                      <Badge color="gray" variant="outline" size="1">OFF</Badge>
-                    )}
-                  </DataList.Value>
-                </DataList.Item>
-                <DataList.Item>
-                  <DataList.Label color="gray">Wrap Only</DataList.Label>
-                  <DataList.Value>
-                    {tp.wrapOnly ? (
-                      <Badge color="green" variant="outline" size="1">ON</Badge>
-                    ) : (
-                      <Badge color="gray" variant="outline" size="1">OFF</Badge>
-                    )}
-                  </DataList.Value>
-                </DataList.Item>
-                <DataList.Item>
-                  <DataList.Label color="gray">Created At</DataList.Label>
-                  <DataList.Value>
-                    <Flex align="center" gap="1" style={{color: "gray"}}>
-                      <CalendarIcon width="14" height="14" />
-                      <Text size="2">{new Date(tp.createdAt * 1000).toLocaleString(undefined, {hour12: false})}</Text>
-                    </Flex>
-                  </DataList.Value>
-                </DataList.Item>
-                {tp.modifiedAt && (
-                  <DataList.Item>
-                    <DataList.Label color="gray">Modified At</DataList.Label>
-                    <DataList.Value>
-                      <Flex align="center" gap="1" style={{color: "gray"}}>
-                        <CalendarIcon width="14" height="14" />
-                        <Text size="2">{new Date(tp.modifiedAt * 1000).toLocaleString(undefined, {hour12: false})}</Text>
-                      </Flex>
-                    </DataList.Value>
-                  </DataList.Item>
-                )}
-              </DataList.Root>
+              <TypeGeneralTab
+                scope={scope}
+                tp={tp}
+                onRefreshType={onRefreshType}
+              />
             </Tabs.Content>
 
             {/* FIELDS */}
@@ -126,6 +80,8 @@ export default function TypeModal({ onClose, tp, onNavigateToType }: TypeModalPr
               <FieldsTab
                 tp={tp}
                 onNavigateToType={onNavigateToType}
+                scope={scope}
+                onRefreshType={onRefreshType}
               />
             </Tabs.Content>
 
@@ -133,49 +89,20 @@ export default function TypeModal({ onClose, tp, onNavigateToType }: TypeModalPr
             <Tabs.Content value="methods" style={{ height: '100%' }}>
               <MethodsTab
                 methods={tp.methods}
-                editorPathPrefix="enum"
-                fallbackText="No methods defined on this type."
+                editorPathPrefix="type"
+                targetName={tp.name}
+                scope={scope}
+                onRefresh={onRefreshType}
               />
             </Tabs.Content>
 
             {/* ROW */}
             <Tabs.Content value="row" style={{ height: '100%' }}>
-              {!tp.row || tp.row.length === 0 ? (
-                <Flex align="center" justify="center" style={{ height: '100%' }}>
-                  <Text size="2" style={{ fontStyle: 'italic', color: 'var(--gray-8)' }}>
-                    {'Row mode disabled: define columns to format wrapped instances of this type as value arrays.'}
-                  </Text>
-                </Flex>
-              ) : (
-                <ScrollArea type="auto" scrollbars="vertical" style={{ height: '100%' }}>
-                  <Flex direction="column" gap="2" pr="3">
-                    {tp.row.map((colName, index) => {
-                      const isField = fieldNames.has(colName);
-                      return (
-                        <Card key={`${colName}-${index}`} size="1" variant="surface">
-                          <Flex align="center" justify="between" px="2" py="1">
-                            <Flex align="center" gap="2">
-                              <Text size="1" color="gray" weight="bold" style={{ minWidth: 20 }}>
-                                #{index + 1}
-                              </Text>
-                              <Text size="2" weight="medium">
-                                {colName}
-                              </Text>
-                            </Flex>
-                            <Badge
-                              size="1"
-                              variant="soft"
-                              color={isField ? 'blue' : 'purple'}
-                            >
-                              {isField ? 'Field' : 'Method'}
-                            </Badge>
-                          </Flex>
-                        </Card>
-                      );
-                    })}
-                  </Flex>
-                </ScrollArea>
-              )}
+              <TypeRowTab
+                tp={tp}
+                scope={scope}
+                onRefreshType={onRefreshType}
+              />
             </Tabs.Content>
           </Box>
         </Tabs.Root>

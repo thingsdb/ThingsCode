@@ -63,6 +63,7 @@ export default function ThingExplorer({ scope, startThingId }: ThingExplorerProp
         onExpandRequest={fetchThingNode}
         expandOninit={true}
         inList={false}
+        scope={scope}
       />
     </Box>
   );
