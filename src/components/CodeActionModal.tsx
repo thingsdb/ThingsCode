@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Dialog,
   Flex,
@@ -23,6 +23,7 @@ import { errStr, renderTextWithLinks } from '../utils';
 
 
 export interface CodeActionModalProps {
+  /** Controlled open state (optional if parent mounts conditionally) */
   open?: boolean;
   onClose: (open: boolean) => void;
   /** Optional modal header title, e.g. "Rename User" or "Edit Property" */
@@ -37,8 +38,6 @@ export interface CodeActionModalProps {
   requireCommit?: boolean;
   /** Current workspace environment; 'stg' and 'prod' require explicit confirmation */
   environment?: WorkspaceType;
-  /** When set, shows a brief success confirmation banner before calling onSuccess & closing */
-  autoCloseDelayMs?: number;
   /** Optional callback fired after a successful execution (e.g. to refresh parent lists) */
   onSuccess?: (result: Result) => void;
 }
@@ -52,7 +51,6 @@ export default function CodeActionModal({
   initialCode,
   requireCommit = false,
   environment = 'development',
-  autoCloseDelayMs,
   onSuccess,
 }: CodeActionModalProps) {
   const { appearance } = useTheme();
@@ -80,40 +78,16 @@ export default function CodeActionModal({
     `${scope}\0${initialEditorValue}`
   );
 
-  const [pendingCloseResult, setPendingCloseResult] = useState<Result | null>(null);
-
-  useEffect(() => {
-    if (!pendingCloseResult || !autoCloseDelayMs) return;
-
-    const timer = window.setTimeout(() => {
-      onSuccess?.(pendingCloseResult);
-      setPendingCloseResult(null);
-      onClose(false);
-    }, autoCloseDelayMs);
-
-    return () => window.clearTimeout(timer);
-  }, [pendingCloseResult, autoCloseDelayMs, onSuccess, onClose]);
-
-  const handleCloseNow = () => {
-    if (pendingCloseResult) {
-      onSuccess?.(pendingCloseResult);
-      setPendingCloseResult(null);
-    }
-    onClose(false);
-  };
-
   const currentInitKey = `${scope}\0${initialEditorValue}`;
   if (currentInitKey !== prevInitKey) {
     setPrevInitKey(currentInitKey);
     setCode(initialEditorValue);
     setIsConfirmed(false);
     setExecutionResult(null);
-    setPendingCloseResult(null);
   }
 
   const canExecute =
     !isRunning &&
-    !pendingCloseResult &&
     code.trim().length > 0 &&
     (!requiresConfirmation || isConfirmed);
 
@@ -137,12 +111,7 @@ export default function CodeActionModal({
       setExecutionResult(result);
 
       if (!result.error && onSuccess) {
-        if (autoCloseDelayMs && autoCloseDelayMs > 0) {
-          setPendingCloseResult(result);
-        } else {
-          onSuccess(result);
-          onClose(false);
-        }
+        onSuccess(result);
       }
     } catch (err: unknown) {
       setExecutionResult({
@@ -161,16 +130,8 @@ export default function CodeActionModal({
     return 'green';
   }, [environment]);
 
-  const handleDialogOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) {
-      handleCloseNow();
-    } else {
-      onClose(true);
-    }
-  };
-
   return (
-    <Dialog.Root open={open} onOpenChange={handleDialogOpenChange}>
+    <Dialog.Root open={open} onOpenChange={onClose}>
       <Dialog.Content
         aria-describedby={undefined}
         style={{
@@ -400,26 +361,12 @@ export default function CodeActionModal({
         </Flex>
 
         {/* FOOTER */}
-        <Flex align="center" justify={pendingCloseResult ? 'between' : 'end'} gap="3" flexShrink="0" pt="1">
-          {pendingCloseResult && (
-            <Flex align="center" gap="2">
-              <CheckCircledIcon width="15" height="15" color="var(--green-9)" />
-              <Text size="2" color="green" weight="medium">
-                Success — closing window…
-              </Text>
-            </Flex>
-          )}
-
-          <Button
-            type="button"
-            variant="soft"
-            color={pendingCloseResult ? 'green' : 'gray'}
-            size="2"
-            className="cursor-pointer"
-            onClick={handleCloseNow}
-          >
-            {pendingCloseResult ? 'Close now' : 'Close'}
-          </Button>
+        <Flex gap="3" justify="end" flexShrink="0" pt="1">
+          <Dialog.Close>
+            <Button type="button" variant="soft" color="gray" size="2" className="cursor-pointer">
+              Close
+            </Button>
+          </Dialog.Close>
         </Flex>
       </Dialog.Content>
     </Dialog.Root>

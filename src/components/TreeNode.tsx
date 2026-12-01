@@ -187,7 +187,7 @@ export default function TreeNode({
   const [isHovered, setIsHovered] = useState(false);
   const [rootEditRequest, setRootEditRequest] = useState<EditPropertyRequest | null>(null);
 
-  const { requireCommit, workspace } = useActiveWorkspace();
+  const { workspace } = useActiveWorkspace();
 
   // Root node owns the modal state unless an ancestor passed onEditProperty down
   const handleEditTrigger = onEditProperty ?? setRootEditRequest;
@@ -484,7 +484,7 @@ export default function TreeNode({
           description={`Modify property '${rootEditRequest.property}' on thing(${rootEditRequest.thingId}).`}
           scope={scope || '@t'}
           initialCode={rootEditRequest.initialCode}
-          requireCommit={requireCommit}
+          requireCommit={false}
           environment={workspace.type}
           onSuccess={() => {
             void onExpandRequest(rootEditRequest.thingId, true);
