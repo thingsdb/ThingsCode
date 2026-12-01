@@ -352,8 +352,8 @@ type User struct {
 		Status         string `msgpack:"status" json:"status"`
 	} `msgpack:"tokens" json:"tokens"`
 	Whitelists struct {
-		Procedures []string `msgpack:"procedures,omitempty" json:"procedures,omitempty"`
-		Rooms      []string `msgpack:"rooms,omitempty" json:"rooms,omitempty"`
+		Procedures []string `msgpack:"procedures" json:"procedures"`
+		Rooms      []string `msgpack:"rooms" json:"rooms"`
 	} `msgpack:"whitelists" json:"whitelists"`
 }
 

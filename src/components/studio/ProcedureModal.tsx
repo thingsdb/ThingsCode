@@ -6,17 +6,20 @@ import { useTheme, useWebSocket, useActiveWorkspaceId } from '../../hooks';
 import type { Procedure, Result } from '../../types';
 import { parse } from 'lossless-json';
 import { errStr, renderTextWithLinks } from '../../utils';
+import ProcedureDefinitionTab from './ProcedureDefinitionTab';
 
 interface ProcedureModalProps {
   onClose: (open: boolean) => void;
   scope: string;
   procedure: Procedure;
+  onRefreshProcedure?: () => void;
 }
 
 export default function ProcedureModal({
   onClose,
   scope,
   procedure,
+  onRefreshProcedure,
 }: ProcedureModalProps) {
   const { appearance } = useTheme();
   const { emit } = useWebSocket();
@@ -153,39 +156,11 @@ export default function ProcedureModal({
 
             {/* CODE VIEW */}
             <Tabs.Content value="definition" style={{ height: '100%' }}>
-              {procedure.definition ? (
-                <Box
-                  style={{
-                    height: '100%',
-                    border: '1px solid var(--gray-5)',
-                    borderRadius: 'var(--radius-2)',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <Editor
-                    theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
-                    language="thingsdb"
-                    path=".ticode-procedure-code.ti"
-                    value={procedure.definition}
-                    options={{
-                      readOnly: true,
-                      domReadOnly: true,
-                      fontSize: 12,
-                      fontFamily: 'monospace',
-                      minimap: { enabled: false },
-                      automaticLayout: true,
-                      lineNumbers: 'off',
-                      scrollbar: { vertical: 'visible', horizontal: 'visible' },
-                      tabSize: 4,
-                    }}
-                  />
-                </Box>
-              ) : (
-                <Callout.Root color="orange" size="1">
-                  <Callout.Icon><ExclamationTriangleIcon /></Callout.Icon>
-                  <Callout.Text>You cannot view this procedure because you lack "CHANGE" permissions on scope {scope}.</Callout.Text>
-                </Callout.Root>
-              )}
+              <ProcedureDefinitionTab
+                scope={scope}
+                procedure={procedure}
+                onRefreshProcedure={onRefreshProcedure}
+              />
             </Tabs.Content>
 
             <Tabs.Content value="execute" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: '12px' }}>

@@ -171,6 +171,7 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
           onClose={() => { setViewType(null); }}
           tp={viewType}
           onNavigateToType={handleOnNavigateToType}
+          scope={scope}
         />
       )}
       {viewEnum && (
