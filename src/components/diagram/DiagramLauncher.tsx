@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { IconButton, Tooltip, Flex, Checkbox, Text, Dialog, Button } from '@radix-ui/themes';
 import { ComponentInstanceIcon, SymbolIcon } from '@radix-ui/react-icons';
 import { useActiveWorkspaceId, useWebSocket } from '../../hooks';
@@ -27,29 +27,57 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
   const [isLoading, setIsLoading] = useState(false);
   const [graphData, setGraphData] = useState<[Type[], Enum[]] | null>(null);
 
-  // Type and Enum modal states
-  const [viewType, setViewType] = useState<Type | null>(null);
-  const [viewEnum, setViewEnum] = useState<Enum | null>(null);
+  // Type and Enum modal states (tracked by ID so refreshes/renames stay in sync)
+  const [viewTypeId, setViewTypeId] = useState<number | null>(null);
+  const [viewEnumId, setViewEnumId] = useState<number | null>(null);
+
+  const viewType = useMemo(() => {
+    if (viewTypeId === null || !graphData) return null;
+    return graphData[0].find((tp) => tp.typeId === viewTypeId) ?? null;
+  }, [graphData, viewTypeId]);
+
+  const viewEnum = useMemo(() => {
+    if (viewEnumId === null || !graphData) return null;
+    return graphData[1].find((enu) => enu.enumId === viewEnumId) ?? null;
+  }, [graphData, viewEnumId]);
+
+  const refreshTypes = useCallback(async () => {
+    try {
+      const resolvedTypes: Type[] = await emit('FETCH_TYPES', { id: activeId, scope });
+      setGraphData((prev) => [resolvedTypes, prev?.[1] ?? []]);
+    } catch (err) {
+      console.error('Failed to refresh types:', err);
+    }
+  }, [activeId, emit, scope]);
+
+  const refreshEnums = useCallback(async () => {
+    try {
+      const resolvedEnums: Enum[] = await emit('FETCH_ENUMS', { id: activeId, scope });
+      setGraphData((prev) => [prev?.[0] ?? [], resolvedEnums]);
+    } catch (err) {
+      console.error('Failed to refresh enums:', err);
+    }
+  }, [activeId, emit, scope]);
 
   const handleOnNavigateToType = (name: string) => {
     setIsCanvasOpen(false);
-    setViewType(graphData?.[0].find(tp => tp.name === name) ?? null);
+    setViewTypeId(graphData?.[0].find((tp) => tp.name === name)?.typeId ?? null);
   };
 
   const handleOnNavigateToEnum = (name: string) => {
     setIsCanvasOpen(false);
-    setViewEnum(graphData?.[1].find(enu => enu.name === name) ?? null);
+    setViewEnumId(graphData?.[1].find((enu) => enu.name === name)?.enumId ?? null);
   };
 
   const handleLaunchDiagram = async () => {
     setIsLoading(true);
     try {
-      const [resolvedTypes, resolvedEnums] = await Promise.all([
+      const [resolvedTypes, resolvedEnums] = (await Promise.all([
         emit('FETCH_TYPES', { id: activeId, scope }),
         includeEnums
           ? emit('FETCH_ENUMS', { id: activeId, scope })
           : Promise.resolve([] as Enum[]),
-      ]) as [Type[], Enum[]];
+      ])) as [Type[], Enum[]];
 
       setGraphData([resolvedTypes, resolvedEnums]);
       setIsDialogOpen(false);
@@ -63,7 +91,24 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
 
   const handleCloseDiagram = () => {
     setIsCanvasOpen(false);
-    setGraphData(null);
+    // Keep graphData if a TypeModal or EnumModal was opened from the canvas
+    if (viewTypeId === null && viewEnumId === null) {
+      setGraphData(null);
+    }
+  };
+
+  const handleCloseTypeModal = () => {
+    setViewTypeId(null);
+    if (!isCanvasOpen && viewEnumId === null) {
+      setGraphData(null);
+    }
+  };
+
+  const handleCloseEnumModal = () => {
+    setViewEnumId(null);
+    if (!isCanvasOpen && viewTypeId === null) {
+      setGraphData(null);
+    }
   };
 
   return (
@@ -76,7 +121,9 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
               variant="ghost"
               color="gray"
               disabled={disabled}
-              onClick={() => { void setIsDialogOpen(true); }}
+              onClick={() => {
+                setIsDialogOpen(true);
+              }}
               className="cursor-pointer"
             >
               <ComponentInstanceIcon width="16" height="16" />
@@ -89,7 +136,10 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
             Configure Collection Graph
           </Dialog.Title>
           <Dialog.Description size="1" color="gray" className="mb-4">
-            Select which extra components to include for scope: <code className="bg-[var(--gray-3)] px-1 py-0.5 rounded text-[var(--gray-12)]">{scope}</code>
+            Select which extra components to include for scope:{' '}
+            <code className="bg-[var(--gray-3)] px-1 py-0.5 rounded text-[var(--gray-12)]">
+              {scope}
+            </code>
           </Dialog.Description>
 
           <Flex direction="column" gap="3" className="my-4">
@@ -108,7 +158,9 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
               <Checkbox
                 id="modal-enums-toggle"
                 checked={includeEnums}
-                onCheckedChange={(checked) => { setIncludeEnums(!!checked); }}
+                onCheckedChange={(checked) => {
+                  setIncludeEnums(!!checked);
+                }}
               />
               <Text as="label" htmlFor="modal-enums-toggle" size="2" className="cursor-pointer select-none">
                 Include enumerators
@@ -120,7 +172,9 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
                 <Checkbox
                   id="modal-standalone-toggle"
                   checked={includeStandalone}
-                  onCheckedChange={(checked) => { setIncludeStandalone(!!checked); }}
+                  onCheckedChange={(checked) => {
+                    setIncludeStandalone(!!checked);
+                  }}
                 />
                 <Text as="label" htmlFor="modal-standalone-toggle" size="2" className="cursor-pointer select-none">
                   Include standalone
@@ -130,7 +184,6 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
                 Include standalone types and enumerators that have no connection with any other type.
               </Text>
             </Flex>
-
           </Flex>
 
           <Flex gap="3" mt="4" justify="end">
@@ -140,7 +193,9 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
               </Button>
             </Dialog.Close>
             <Button
-              onClick={() => { void handleLaunchDiagram(); }}
+              onClick={() => {
+                void handleLaunchDiagram();
+              }}
               disabled={isLoading}
               color="iris"
               className="cursor-pointer min-w-[100px]"
@@ -168,17 +223,23 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
       )}
       {viewType && (
         <TypeModal
-          onClose={() => { setViewType(null); }}
+          onClose={handleCloseTypeModal}
           tp={viewType}
           onNavigateToType={handleOnNavigateToType}
           scope={scope}
+          onRefreshType={() => {
+            void refreshTypes();
+          }}
         />
       )}
       {viewEnum && (
         <EnumModal
-          onClose={() => { setViewEnum(null); }}
+          onClose={handleCloseEnumModal}
           enu={viewEnum}
           scope={scope}
+          onRefreshEnum={() => {
+            void refreshEnums();
+          }}
         />
       )}
     </Flex>
