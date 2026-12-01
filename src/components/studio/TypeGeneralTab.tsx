@@ -20,7 +20,7 @@ interface TypeGeneralTabProps {
   tp: Type;
   onRefreshType?: () => void;
   /** Optional callback if the type is renamed so parent state can track the new name */
-  onTypeRenamed?: (newName: string) => void;
+  onTypeRenamed?: () => void;
 }
 
 type FlagAction = 'idx' | 'hid' | 'wpo';
@@ -29,7 +29,6 @@ interface ActionModalState {
   title: string;
   description: string;
   initialCode: string;
-  isRename?: boolean;
 }
 
 const FLAG_META: Record<
@@ -54,7 +53,6 @@ export default function TypeGeneralTab({
   scope,
   tp,
   onRefreshType,
-  onTypeRenamed,
 }: TypeGeneralTabProps) {
   const { requireCommit, workspace } = useActiveWorkspace();
 
@@ -65,7 +63,6 @@ export default function TypeGeneralTab({
     setActionModal({
       title: `Rename Type '${tp.name}'`,
       description: `Rename type '${tp.name}' in ${scope} (new name must start with an uppercase character).`,
-      isRename: true,
       initialCode: [
         `// Rename type '${tp.name}' (new name cannot start with a-z)`,
         `rename_type('${escapedName}', '<NEW_TYPE_NAME>');`,
@@ -199,10 +196,7 @@ export default function TypeGeneralTab({
           initialCode={actionModal.initialCode}
           requireCommit={requireCommit}
           environment={workspace.type}
-          onSuccess={(result) => {
-            if (actionModal.isRename && typeof result.data === 'string') {
-              onTypeRenamed?.(result.data);
-            }
+          onSuccess={() => {
             onRefreshType?.();
           }}
         />

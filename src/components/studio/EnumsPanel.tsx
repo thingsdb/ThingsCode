@@ -37,7 +37,7 @@ export default function EnumsPanel({ scope }: EnumsPanelProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewEnumName, setViewEnumName] = useState<string | null>(null);
+  const [viewEnumId, setViewEnumId] = useState<number | null>(null);
   const [actionModal, setActionModal] = useState<ActionModalState | null>(null);
 
   const fetchEnums = useCallback(async () => {
@@ -70,9 +70,9 @@ export default function EnumsPanel({ scope }: EnumsPanelProps) {
   }, [enums, searchQuery]);
 
   const viewEnum = useMemo(() => {
-    if (!viewEnumName) return null;
-    return enums.find((e) => e.name === viewEnumName) ?? null;
-  }, [enums, viewEnumName]);
+    if (viewEnumId === null) return null;
+    return enums.find((e) => e.enumId === viewEnumId) ?? null;
+  }, [enums, viewEnumId]);
 
   const openNewEnumModal = () => {
     setActionModal({
@@ -229,7 +229,7 @@ export default function EnumsPanel({ scope }: EnumsPanelProps) {
       <Flex direction="column" gap="2">
         {filtered.map((enu) => (
           <Card
-            key={enu.name}
+            key={enu.enumId}
             size="1"
             style={{
               padding: '6px 8px',
@@ -238,7 +238,7 @@ export default function EnumsPanel({ scope }: EnumsPanelProps) {
               cursor: 'pointer',
             }}
             onClick={() => {
-              setViewEnumName(enu.name);
+              setViewEnumId(enu.enumId);
             }}
           >
             <Flex direction="column" gap="2">
@@ -295,10 +295,13 @@ export default function EnumsPanel({ scope }: EnumsPanelProps) {
       {viewEnum && (
         <EnumModal
           onClose={() => {
-            setViewEnumName(null);
+            setViewEnumId(null);
           }}
           enu={viewEnum}
           scope={scope}
+          onRefreshEnum={() => {
+            void fetchEnums();
+          }}
         />
       )}
 

@@ -32,7 +32,7 @@ export default function TypesPanel({ scope }: TypesPanelProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewTypeName, setViewTypeName] = useState<string | null>(null);
+  const [viewTypeId, setViewTypeId] = useState<number | null>(null);
   const [actionModal, setActionModal] = useState<ActionModalState | null>(null);
 
   const fetchTypes = useCallback(async () => {
@@ -56,7 +56,7 @@ export default function TypesPanel({ scope }: TypesPanelProps) {
   }, [fetchTypes]);
 
   const handleOnNavigateToType = (name: string) => {
-    setViewTypeName(types.some((tp) => tp.name === name) ? name : null);
+    setViewTypeId(types.find((t) => t.name === name)?.typeId ?? null);
   };
 
   const filtered = useMemo(() => {
@@ -69,9 +69,9 @@ export default function TypesPanel({ scope }: TypesPanelProps) {
   }, [types, searchQuery]);
 
   const viewType = useMemo(() => {
-    if (!viewTypeName) return null;
-    return types.find((tp) => tp.name === viewTypeName) ?? null;
-  }, [types, viewTypeName]);
+    if (viewTypeId === null) return null;
+    return types.find((tp) => tp.typeId === viewTypeId) ?? null;
+  }, [types, viewTypeId]);
 
   const openNewTypeModal = () => {
     setActionModal({
@@ -229,7 +229,7 @@ export default function TypesPanel({ scope }: TypesPanelProps) {
       <Flex direction="column" gap="2">
         {filtered.map((tp) => (
           <Card
-            key={tp.name}
+            key={tp.typeId}
             size="1"
             style={{
               padding: '6px 8px',
@@ -238,7 +238,7 @@ export default function TypesPanel({ scope }: TypesPanelProps) {
               cursor: 'pointer',
             }}
             onClick={() => {
-              setViewTypeName(tp.name);
+              setViewTypeId(tp.typeId);
             }}
           >
             <Flex direction="column" gap="2">
@@ -301,7 +301,7 @@ export default function TypesPanel({ scope }: TypesPanelProps) {
       {viewType && (
         <TypeModal
           onClose={() => {
-            setViewTypeName(null);
+            setViewTypeId(null);
           }}
           tp={viewType}
           onNavigateToType={handleOnNavigateToType}

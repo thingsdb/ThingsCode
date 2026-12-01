@@ -17,6 +17,8 @@ import {
   CopyIcon,
   PlusIcon,
   TrashIcon,
+  EyeOpenIcon,
+  EyeClosedIcon,
 } from '@radix-ui/react-icons';
 import type { User } from '../../types';
 import { useActiveWorkspace } from '../../hooks';
@@ -33,12 +35,24 @@ interface ActionModalState {
   initialCode: string;
 }
 
+function maskTokenKey(key: string): string {
+  return `${key.slice(0, 4)}••••••••••••••••${key.slice(-2)}`;
+}
+
 export default function UserTokensTab({ user, onRefreshUser }: UserTokensTabProps) {
   const [copied, setCopied] = useState<string | null>(null);
+  const [revealedTokens, setRevealedTokens] = useState<Record<string, boolean>>({});
   const [actionModal, setActionModal] = useState<ActionModalState | null>(null);
 
   const { workspace } = useActiveWorkspace();
   const hasExpiredTokens = user.tokens.some((token) => token.status === 'EXPIRED');
+
+  const toggleRevealToken = (key: string) => {
+    setRevealedTokens((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
 
   const handleCopyToClipboard = async (key: string) => {
     try {
@@ -175,6 +189,10 @@ export default function UserTokensTab({ user, onRefreshUser }: UserTokensTabProp
               <Table.Body style={{ fontFamily: 'monospace' }}>
                 {user.tokens.map((token) => {
                   const isExpired = token.status === 'EXPIRED';
+                  const isRevealed = Boolean(revealedTokens[token.key]);
+                  const trimmedDescription = token.description?.trim();
+                  const displayKey = isRevealed ? token.key : maskTokenKey(token.key);
+
                   return (
                     <Table.Row
                       key={token.key}
@@ -200,6 +218,7 @@ export default function UserTokensTab({ user, onRefreshUser }: UserTokensTabProp
                                 cursor: 'pointer',
                                 boxShadow: 'var(--shadow-2)',
                                 pointerEvents: 'auto',
+                                flexShrink: 0,
                               }}
                             >
                               {copied === token.key ? (
@@ -209,13 +228,52 @@ export default function UserTokensTab({ user, onRefreshUser }: UserTokensTabProp
                               )}
                             </IconButton>
                           </Tooltip>
-                          <Text
-                            style={{
-                              color: isExpired ? 'var(--gray-9)' : 'var(--iris-11)',
-                            }}
-                          >
-                            {token.key}
-                          </Text>
+
+                          <Tooltip content={isRevealed ? 'Hide token' : 'Show token'}>
+                            <IconButton
+                              size="1"
+                              variant="ghost"
+                              color="gray"
+                              className="cursor-pointer"
+                              aria-label={isRevealed ? 'Hide token' : 'Show token'}
+                              onClick={() => toggleRevealToken(token.key)}
+                              style={{ flexShrink: 0 }}
+                            >
+                              {isRevealed ? (
+                                <EyeClosedIcon width="14" height="14" />
+                              ) : (
+                                <EyeOpenIcon width="14" height="14" />
+                              )}
+                            </IconButton>
+                          </Tooltip>
+
+                          <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
+                            <Text
+                              style={{
+                                color: isExpired ? 'var(--gray-9)' : 'var(--iris-11)',
+                                letterSpacing: isRevealed ? undefined : '0.02em',
+                              }}
+                            >
+                              {displayKey}
+                            </Text>
+                            {trimmedDescription && (
+                              <Tooltip content={trimmedDescription}>
+                                <Text
+                                  size="1"
+                                  color="gray"
+                                  truncate
+                                  style={{
+                                    fontFamily: 'var(--default-font-family)',
+                                    fontWeight: 400,
+                                    fontStyle: 'italic',
+                                    maxWidth: '280px',
+                                  }}
+                                >
+                                  {trimmedDescription}
+                                </Text>
+                              </Tooltip>
+                            )}
+                          </Flex>
                         </Flex>
                       </Table.RowHeaderCell>
                       <Table.Cell>
@@ -244,11 +302,10 @@ export default function UserTokensTab({ user, onRefreshUser }: UserTokensTabProp
                           ? 'Never'
                           : new Date(token.expirationTime).toLocaleString(undefined, {
                             hour12: false,
-                          })
-                        }
+                          })}
                       </Table.Cell>
                       <Table.Cell style={{ textAlign: 'right' }}>
-                        <Tooltip content={`Delete token ${token.key}`}>
+                        <Tooltip content={`Delete token ${displayKey}`}>
                           <IconButton
                             size="1"
                             variant="soft"

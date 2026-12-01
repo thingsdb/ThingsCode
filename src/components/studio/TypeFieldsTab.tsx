@@ -108,10 +108,10 @@ export default function TypeFieldsTab({
     const initHintLines = tp.wrapOnly
       ? [`// Note: '${tp.name}' is wrap-only (WPO), so the optional initial value argument cannot be used`]
       : [
-          `// Optional 5th argument: fixed initial value or per-instance migration closure:`,
-          `//   mod_type('${escapedTypeName}', 'add', '<FIELD_NAME>', 'str', 'default');`,
-          `//   mod_type('${escapedTypeName}', 'add', '<FIELD_NAME>', 'Chat', || Chat{});`,
-        ];
+        `// Optional 5th argument: fixed initial value or per-instance migration closure:`,
+        `//   mod_type('${escapedTypeName}', 'add', '<FIELD_NAME>', 'str', 'default');`,
+        `//   mod_type('${escapedTypeName}', 'add', '<FIELD_NAME>', 'Chat', || Chat{});`,
+      ];
 
     setActionModal({
       title: `Add Field to '${tp.name}'`,
@@ -134,9 +134,9 @@ export default function TypeFieldsTab({
     const migrationHint = tp.wrapOnly
       ? []
       : [
-          `// To migrate to a stricter or different type, pass a closure as 5th argument:`,
-          `//   mod_type('${escapedTypeName}', 'mod', '${escapedField}', '<NEW_DEF>', |item| item.${fieldName});`,
-        ];
+        `// To migrate to a stricter or different type, pass a closure as 5th argument:`,
+        `//   mod_type('${escapedTypeName}', 'mod', '${escapedField}', '<NEW_DEF>', |item| item.${fieldName});`,
+      ];
 
     setActionModal({
       title: `Modify Field '${tp.name}.${fieldName}'`,

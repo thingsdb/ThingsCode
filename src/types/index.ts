@@ -138,6 +138,7 @@ export type ThingId = {
 
 export interface Enum {
   name: string;
+  enumId: number;
   default: string;
   createdAt: number;
   modifiedAt?: number;
@@ -158,6 +159,7 @@ export interface Definition {
 
 export interface Type {
   name: string;
+  typeId: number;
   createdAt: number;
   modifiedAt?: number;
   methods: Record<string, Method>;
@@ -181,6 +183,7 @@ export interface UserToken {
   expirationTime: string; // e.g., "2027-06-09T13:46:18+0200" or "never"
   key: string; // e.g. "bW7aKAJ0ROZwbDz8kpVzeZ"
   status: TokenStatus; // "OK" or "EXPIRED"
+  description?: string;  // Optional description
 }
 
 export interface Whitelists {

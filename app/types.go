@@ -302,6 +302,7 @@ type Procedure struct {
 
 type Enum struct {
 	Name       string  `msgpack:"name" json:"name"`
+	EnumId     uint64  `msgpack:"enum_id" json:"enumId"`
 	Default    string  `msgpack:"default" json:"default"`
 	CreatedAt  uint64  `msgpack:"created_at" json:"createdAt"`
 	ModifiedAt uint64  `msgpack:"modified_at,omitempty" json:"modifiedAt,omitempty"`
@@ -317,6 +318,7 @@ type Enum struct {
 
 type Type struct {
 	Name       string  `msgpack:"name" json:"name"`
+	TypeId     uint64  `msgpack:"type_id" json:"typeId"`
 	CreatedAt  uint64  `msgpack:"created_at" json:"createdAt"`
 	ModifiedAt uint64  `msgpack:"modified_at,omitempty" json:"modifiedAt,omitempty"`
 	HideId     bool    `msgpack:"hide_id" json:"hideId"`
@@ -347,6 +349,7 @@ type User struct {
 	} `msgpack:"access" json:"access"`
 	Tokens []struct {
 		CreatedOn      string `msgpack:"created_on" json:"createdOn"`
+		Description    string `msgpack:"description,omitempty" json:"description,omitempty"`
 		ExpirationTime string `msgpack:"expiration_time" json:"expirationTime"`
 		Key            string `msgpack:"key" json:"key"`
 		Status         string `msgpack:"status" json:"status"`
