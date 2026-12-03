@@ -10,6 +10,7 @@ import {
 } from '@radix-ui/react-icons';
 import type { ThingId, TreeNodeType } from '../types';
 import { useActiveWorkspace } from '../hooks';
+import { isThingRef } from '../utils';
 import CodeActionModal from './CodeActionModal';
 
 export interface EditPropertyRequest {
@@ -44,16 +45,6 @@ function isLikelyUnixTimestamp(value: number): boolean {
   if (!Number.isInteger(value)) return false;
   const nowSec = Math.floor(Date.now() / 1000);
   return value >= nowSec - TEN_YEARS_SECONDS && value <= nowSec + TEN_YEARS_SECONDS;
-}
-
-function isThingRef(item: unknown): boolean {
-  return (
-    item !== null &&
-    typeof item === 'object' &&
-    !Array.isArray(item) &&
-    Object.keys(item).length === 1 &&
-    Number.isInteger(Object.values(item)[0])
-  );
 }
 
 function getCollectionHint(value: unknown[]): string {
@@ -95,13 +86,7 @@ function buildPropertySnippet(
       : `${fmtThing}.set('${escapedProp}', ${rhs});`;
 
   // 1. Thing reference: { '#': 456 }
-  if (
-    value !== null &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    Object.keys(value).length === 1 &&
-    Number.isInteger(Object.values(value)[0])
-  ) {
+  if (isThingRef(value)) {
     const refId = Object.values(value as ThingId)[0];
     return [
       `// Current value: thing(${refId})`,
@@ -195,12 +180,7 @@ export default function TreeNode({
     parentThingId !== null && typeof label === 'string' && !inList;
 
   // { '#': 123 } or { 'id': 123 } etc.
-  const isThingReference =
-    nodeValue !== null &&
-    typeof nodeValue === 'object' &&
-    !Array.isArray(nodeValue) &&
-    Object.keys(nodeValue).length === 1 &&
-    Number.isInteger(Object.values(nodeValue)[0]);
+  const isThingReference = isThingRef(nodeValue);
   const targetThingId = isThingReference ? Object.values(nodeValue as ThingId)[0] : null;
 
   // State...

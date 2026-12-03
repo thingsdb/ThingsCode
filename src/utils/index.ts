@@ -29,3 +29,13 @@ export function isDialogOpen() {
   const radixOverlayExists = document.querySelector('[class*="DialogOverlay"]');
   return radixDialogExists || radixOverlayExists;
 }
+
+export function isThingRef(item: unknown): boolean {
+  return (
+    item !== null &&
+    typeof item === 'object' &&
+    !Array.isArray(item) &&
+    Object.keys(item).length === 1 &&
+    Number.isInteger(Object.values(item)[0])
+  );
+}

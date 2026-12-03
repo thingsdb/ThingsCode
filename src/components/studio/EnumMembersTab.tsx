@@ -23,6 +23,7 @@ import type { Enum, ThingId } from '../../types';
 import { useActiveWorkspace } from '../../hooks';
 import { ThingExplorer } from '../';
 import CodeActionModal from '../CodeActionModal';
+import { isThingRef } from '../../utils';
 
 interface EnumMembersTabProps {
   enu: Enum;
@@ -57,8 +58,8 @@ function formatMemberLiteral(
   enumType: Enum['type'],
   val: string | number | ThingId
 ): string {
-  if (typeof val === 'object' && val !== null && Object.keys(val).length === 1) {
-    const thingId = Object.values(val)[0];
+  if (isThingRef(val)) {
+    const thingId = Object.values(val as ThingId)[0];
     return `thing(${thingId})`;
   }
   if (enumType === 'bytes' && typeof val === 'string') {
@@ -93,8 +94,8 @@ export default function EnumMembersTab({
   };
 
   const renderMemberValue = (val: string | number | ThingId) => {
-    if (typeof val === 'object' && val !== null && Object.keys(val).length === 1) {
-      const thingId = Object.values(val)[0];
+    if (isThingRef(val)) {
+      const thingId = Object.values(val as ThingId)[0];
       return (
         <Flex align="center" gap="1">
           <CubeIcon color="var(--iris-8)" />
@@ -220,11 +221,7 @@ export default function EnumMembersTab({
             >
               {enu.members.map(([key, val]) => {
                 const isDefault = key === enu.default;
-                const isThingType =
-                  enu.type === 'thing' &&
-                  typeof val === 'object' &&
-                  val !== null &&
-                  Object.keys(val).length === 1;
+                const isThingType = enu.type === 'thing' && isThingRef(val);
                 const isRowOpen = expandedMembers[key];
 
                 return (
