@@ -78,13 +78,15 @@ export default function TypesPanel({ scope }: TypesPanelProps) {
       title: 'Create New Type',
       description: `Define a new Type in ${scope} (name must start with an uppercase character).`,
       initialCode: [
-        `// Create a new type in ${scope} (names cannot start with a-z)`,
-        `// Optional 2nd argument flags on new_type: WPO (2), HID (4), IDX (8)`,
-        `// e.g. new_type('<TYPE_NAME>', HID | IDX);`,
-        `new_type('<TYPE_NAME>');`,
-        `set_type('<TYPE_NAME>', {`,
-        `    id: '#',`,
-        `});`,
+            `// Create a new type in ${scope} (names cannot start with a-z)`,
+            `// Optional 2nd argument flags on new_type: WPO (2), HID (4), IDX (8)`,
+            `// e.g. new_type('<TYPE_NAME>', HID | IDX);`,
+            `new_type('<TYPE_NAME>');`,
+            ``,
+            `// Optional follow-up: define fields and methods on the new type`,
+            `// set_type('<TYPE_NAME>', {`,
+            `//     id: '#',`,
+            `// });`,
       ].join('\n'),
     });
   };

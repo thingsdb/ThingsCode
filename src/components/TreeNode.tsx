@@ -198,6 +198,7 @@ export default function TreeNode({
   const isThingReference =
     nodeValue !== null &&
     typeof nodeValue === 'object' &&
+    !Array.isArray(nodeValue) &&
     Object.keys(nodeValue).length === 1 &&
     Number.isInteger(Object.values(nodeValue)[0]);
   const targetThingId = isThingReference ? Object.values(nodeValue as ThingId)[0] : null;
