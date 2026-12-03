@@ -82,9 +82,11 @@ export default function TypesPanel({ scope }: TypesPanelProps) {
         `// Optional 2nd argument flags on new_type: WPO (2), HID (4), IDX (8)`,
         `// e.g. new_type('<TYPE_NAME>', HID | IDX);`,
         `new_type('<TYPE_NAME>');`,
-        `set_type('<TYPE_NAME>', {`,
-        `    id: '#',`,
-        `});`,
+        ``,
+        `// Optional follow-up: define fields and methods on the new type`,
+        `// set_type('<TYPE_NAME>', {`,
+        `//     id: '#',`,
+        `// });`,
       ].join('\n'),
     });
   };
