@@ -242,7 +242,7 @@ Guidelines:
   - Closures use pipes: .users.filter(|u| u.age >= 18) or .items.map(|item| item.name).
   - Thing IDs are accessed via .id() (e.g. thing(123)).
   - Types are created with T{} or T({}) for when payload is used.
-  - Statements end with semicolons; the last expression is returned.
+  - Statements end with semicolons; A code block {...}; is a statement too and must be closed with semicolon; the last expression is returned.
 - Return clean, valid ThingsDB code ready to run in the editor. Keep explanations concise as // comments inside the code. and place ALL code in markdown "ti" codeblocks.
 `, scope))
 }

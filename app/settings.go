@@ -379,6 +379,7 @@ func (s *Settings) FetchScopes(id string, wsConn *websocket.Conn) ([]Scope, erro
 	requireCommits := make([]bool, len(collections))
 	if hasTiScope == 1 {
 		vars := map[string]any{"collections": collections}
+		// Replace with new history_enabled() when widely available
 		res, err := conn.QueryRaw("/t", "collections.map(|scope| !is_err(try(history({first: 0, scope:,}))));", vars)
 		if err == nil {
 			_ = msgpack.Unmarshal(res, &requireCommits)

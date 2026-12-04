@@ -215,7 +215,7 @@ export default function CopilotModal({
       setNewBaseUrl('');
       setNewApiKey('');
       setNewModel('');
-      setNewTimeout('60')
+      setNewTimeout('60');
       setView('config');
     } catch (err: unknown) {
       console.error('Failed to create copilot profile:', err);

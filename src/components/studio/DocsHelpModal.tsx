@@ -5,9 +5,7 @@ import {
   Text,
   TextField,
   IconButton,
-  Badge,
   Box,
-  Card,
   Button,
   Tooltip,
 } from '@radix-ui/themes';
@@ -20,7 +18,7 @@ import {
 import { useWebSocket } from '../../hooks';
 import type { DocSearchHit } from '../../types';
 import { errStr } from '../../utils';
-import CopilotMarkdownAnswer from './CopilotMarkdownAnswer';
+import DocsSearchHitCard from './DocsSearchHitCard';
 
 interface DocsHelpModalProps {
   initialQuery?: string;
@@ -40,42 +38,67 @@ export default function DocsHelpModal({
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const trimmed = query.trim();
+  const hasMinQuery = trimmed.length >= 2;
+  const visibleHits = hasMinQuery ? hits : [];
+  const visibleError = hasMinQuery ? error : null;
+
   useEffect(() => {
     setTimeout(() => inputRef.current?.focus(), 50);
   }, []);
 
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (!trimmed) {
+  const handleQueryChange = (nextQuery: string) => {
+    setQuery(nextQuery);
+    if (nextQuery.trim().length < 2) {
       setHits([]);
       setError(null);
+      setIsSearching(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!hasMinQuery) {
       return;
     }
 
+    let cancelled = false;
     const timer = setTimeout(() => {
       setIsSearching(true);
       setError(null);
       emit<DocSearchHit[]>('COPILOT_SEARCH_DOCS', { query: trimmed, limit: 8 })
-        .then((res) => {console.log(res); setHits(res ?? []); })
-        .catch((err: unknown) => setError(errStr(err, 'Search failed.')))
-        .finally(() => setIsSearching(false));
-    }, 180);
+        .then((res) => {
+          if (!cancelled) {
+            setHits(res ?? []);
+          }
+        })
+        .catch((err: unknown) => {
+          if (!cancelled) {
+            setError(errStr(err, 'Search failed.'));
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setIsSearching(false);
+          }
+        });
+    }, 250);
 
-    return () => clearTimeout(timer);
-  }, [query, emit]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [trimmed, hasMinQuery, emit]);
 
-  // Convert "collection-api/mod_enum/add.md" -> "https://docs.thingsdb.io/v1/collection-api/mod_enum/add/"
-  const toDocsUrl = (docPath: string) => {
-    const clean = docPath
-      .replace(/\/_index\.md$/, '/')
-      .replace(/\/index\.md$/, '/')
-      .replace(/\.md$/, '/');
-    return `https://docs.thingsdb.io/v1/${clean}`;
-  };
+  const handleInsert = onInsertCode
+    ? (code: string) => {
+      onInsertCode(code);
+      onClose();
+    }
+    : undefined;
 
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <Dialog.Content maxWidth="880px">
+      <Dialog.Content maxWidth="1040px">
         <Flex align="center" justify="between" mb="3">
           <Flex align="center" gap="2">
             <ReaderIcon width="16" height="16" color="var(--blue-11)" />
@@ -83,23 +106,37 @@ export default function DocsHelpModal({
               ThingsDB Documentation Search
             </Dialog.Title>
           </Flex>
-          <IconButton
-            variant="ghost"
-            color="gray"
-            size="2"
-            onClick={onClose}
-            className="cursor-pointer"
-          >
-            <Cross2Icon width="16" height="16" />
-          </IconButton>
+          <Flex align="center" gap="2">
+            <Tooltip content="Open full online documentation (docs.thingsdb.io)">
+              <Button variant="soft" color="gray" size="1" asChild>
+                <a
+                  href="https://docs.thingsdb.io/v1/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  docs.thingsdb.io
+                  <ExternalLinkIcon width="12" height="12" />
+                </a>
+              </Button>
+            </Tooltip>
+            <IconButton
+              variant="ghost"
+              color="gray"
+              size="2"
+              onClick={onClose}
+              className="cursor-pointer"
+            >
+              <Cross2Icon width="16" height="16" />
+            </IconButton>
+          </Flex>
         </Flex>
 
         <TextField.Root
           ref={inputRef}
           size="2"
-          placeholder="Search ThingsDB functions, types, errors, or book chapters (e.g. mod_enum add, set_type, range)..."
+          placeholder="Search ThingsDB functions, types, error (e.g. mod_enum, set_type, prefix)..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => handleQueryChange(e.target.value)}
         >
           <TextField.Slot>
             <MagnifyingGlassIcon width="15" height="15" />
@@ -110,7 +147,7 @@ export default function DocsHelpModal({
                 size="1"
                 variant="ghost"
                 color="gray"
-                onClick={() => setQuery('')}
+                onClick={() => handleQueryChange('')}
                 className="cursor-pointer"
               >
                 <Cross2Icon width="12" height="12" />
@@ -119,9 +156,9 @@ export default function DocsHelpModal({
           )}
         </TextField.Root>
 
-        {error && (
+        {visibleError && (
           <Box mt="3" py="2" px="3" style={{ backgroundColor: 'var(--red-2)', borderRadius: 'var(--radius-2)' }}>
-            <Text size="1" color="red">{error}</Text>
+            <Text size="1" color="red">{visibleError}</Text>
           </Box>
         )}
 
@@ -133,94 +170,32 @@ export default function DocsHelpModal({
             overflowY: 'auto',
             display: 'flex',
             flexDirection: 'column',
-            gap: '12px',
+            gap: '8px',
           }}
         >
-          {!query.trim() && (
+          {!hasMinQuery && (
             <Box py="5" style={{ textAlign: 'center' }}>
               <Text size="2" color="gray">
-                Type a function name or topic to preview exact matches from the embedded ThingsDB docs.
+                Type at least 2 characters to search the embedded ThingsDB documentation.
               </Text>
             </Box>
           )}
 
-          {query.trim() && !isSearching && hits.length === 0 && !error && (
+          {hasMinQuery && !isSearching && visibleHits.length === 0 && !visibleError && (
             <Box py="5" style={{ textAlign: 'center' }}>
               <Text size="2" color="gray">
-                No embedded docs matched &ldquo;{query.trim()}&rdquo;.
+                No embedded docs matched &ldquo;{trimmed}&rdquo;.
               </Text>
             </Box>
           )}
 
-          {hits.map((hit, idx) => (
-            <Card
-              key={`${hit.path}-${idx}`}
-              size="2"
-              style={{
-                backgroundColor: 'var(--gray-2)',
-                borderColor: 'var(--gray-4)',
-                flexShrink: 0,
-              }}
-            >
-              <Flex align="center" justify="between" gap="2" mb="2">
-                <Flex align="center" gap="2" style={{ minWidth: 0 }}>
-                  <Badge color="blue" variant="soft" size="1">
-                    score {hit.score}
-                  </Badge>
-                  <Text size="2" weight="bold" truncate>
-                    {hit.breadcrumb}
-                  </Text>
-                </Flex>
-
-                <Flex align="center" gap="2" style={{ flexShrink: 0 }}>
-                  <Text size="1" color="gray">
-                    {hit.path}
-                  </Text>
-                  <Tooltip content="Open on docs.thingsdb.io">
-                    <IconButton variant="ghost" size="1" color="gray" asChild>
-                      <a href={toDocsUrl(hit.path)} target="_blank" rel="noopener noreferrer">
-                        <ExternalLinkIcon width="13" height="13" />
-                      </a>
-                    </IconButton>
-                  </Tooltip>
-                </Flex>
-              </Flex>
-
-              <CopilotMarkdownAnswer
-                markdown={hit.content}
-                onInsertCode={
-                  onInsertCode
-                    ? (code) => {
-                        onInsertCode(code);
-                        onClose();
-                      }
-                    : undefined
-                }
-              />
-
-              {hit.subpages && hit.subpages.length > 0 && (
-                <Flex align="center" gap="1" wrap="wrap" mt="2" pt="2" style={{ borderTop: '1px solid var(--gray-4)' }}>
-                  <Text size="1" color="gray" mr="1">
-                    Subpages:
-                  </Text>
-                  {hit.subpages.map((sub) => {
-                    const label = sub.split('/').pop()?.replace(/\.md$/, '') ?? sub;
-                    return (
-                      <Button
-                        key={sub}
-                        size="1"
-                        variant="soft"
-                        color="gray"
-                        onClick={() => setQuery(`${hit.heading} ${label}`)}
-                        className="cursor-pointer"
-                      >
-                        {label}
-                      </Button>
-                    );
-                  })}
-                </Flex>
-              )}
-            </Card>
+          {visibleHits.map((hit, idx) => (
+            <DocsSearchHitCard
+              key={`${trimmed}-${hit.path}-${idx}`}
+              hit={hit}
+              onSelectQuery={handleQueryChange}
+              onInsertCode={handleInsert}
+            />
           ))}
         </Box>
       </Dialog.Content>

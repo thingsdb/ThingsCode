@@ -6,19 +6,6 @@ weight: 250
 Returns a [enum](../../data-types/enum) member from a given value.
 A [lookup_err()](../../errors/lookup_err) is raised if either the enum or value is not found.
 
-Preferred syntax over enum function call:
-
-```thingsdb
-// Get a member by name
-a = Severity{CRITICAL};
-
-// Get a member by value
-b = Severity(2);  // MAJOR
-
-// Dynamically by name
-c = Severity{||'MINOR'};
-```
-
 This function does *not* generate a [change](../../overview/changes).
 
 ### Function

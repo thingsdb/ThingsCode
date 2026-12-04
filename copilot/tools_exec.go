@@ -54,6 +54,7 @@ func executeToolCall(ctx context.Context, runner QueryRunner, scope, name, rawAr
 		vars := map[string]any{
 			scope: scope,
 		}
+		// Replace with new history_enabled() when widely available
 		return runAndMarshal(ctx, runner, "@thingsdb", "!is_err(try(history({first:0,scope:,})));", vars)
 
 	case "search_docs":

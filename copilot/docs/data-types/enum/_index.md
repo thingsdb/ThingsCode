@@ -54,7 +54,7 @@ b = Severity(2);  // MAJOR
 // Dynamically by name
 c = Severity{||'MINOR'};
 
-// Or, dynamically find the enum and resolve by value
+// Or, dynamically both by name and value
 d = enum('Severity', 4);  // DEBUG
 
 // Variable `a`, `b`, `c` and `d` are all members of type `Severity`

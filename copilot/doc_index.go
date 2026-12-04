@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -43,13 +44,14 @@ var (
 )
 
 var actionSynonyms = map[string][]string{
-	"add": {"create", "insert", "append", "new", "member", "property", "field", "method"},
-	"mod": {"modify", "update", "change", "edit", "alter", "member", "property", "field", "method"},
-	"del": {"delete", "remove", "drop", "member", "property", "field", "method"},
-	"ren": {"rename", "member", "property", "field", "method"},
-	"def": {"default", "value"},
-	"wpo": {"wrap", "only", "wrap_only"},
-	"all": {"all", "flags"},
+	"add": {"create", "new"},
+	"mod": {"modify", "update", "change", "edit", "alter"},
+	"del": {"delete", "remove", "drop"},
+	"ren": {"rename"},
+	"def": {"default", "set-default"},
+	"nro": {"not-read-only"},
+	"wpo": {"wrap-only"},
+	"all": {"all-instances"},
 }
 
 func GetDocIndex() *DocIndex {
@@ -95,9 +97,10 @@ func buildDocIndex() *DocIndex {
 }
 
 func parseMarkdownChunks(path, raw string) []DocChunk {
+	raw = normalizeHugoShortcodes(raw)
 	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
 
-	// 1. Extract frontmatter title if present, then skip YAML block
+	// Extract frontmatter title if present, then skip YAML block
 	startIdx := 0
 	var frontmatterTitle string
 	if len(lines) > 0 && strings.TrimSpace(lines[0]) == "---" {
@@ -114,7 +117,7 @@ func parseMarkdownChunks(path, raw string) []DocChunk {
 		}
 	}
 
-	// 2. Derive clean slug from path (e.g. docs/data-types/enum/_index.md -> data-types/enum)
+	// Derive clean slug from path (e.g. docs/data-types/enum/_index.md -> data-types/enum)
 	cleanPath := strings.TrimPrefix(path, "docs/")
 	slug := strings.TrimSuffix(cleanPath, filepath.Ext(cleanPath))
 	slug = strings.TrimSuffix(slug, "/_index")
@@ -180,7 +183,7 @@ func parseMarkdownChunks(path, raw string) []DocChunk {
 			if !inFence {
 				inFence = true
 				fenceMarker = marker
-				// Strip Hugo metadata tags like ```thingsdb,json_response -> ```thingsdb
+				// Strip metadata tags like ```thingsdb,json_response -> ```thingsdb
 				if commaIdx := strings.Index(line, ","); commaIdx > 0 {
 					line = line[:commaIdx]
 				}
@@ -292,7 +295,39 @@ func splitOversized(text string, maxChars int) []string {
 	return parts
 }
 
-// tokenize splits text into lowercase alphanumeric+underscore tokens (preserving ThingsDB snake_case names).
+var noticeBlockRe = regexp.MustCompile(`(?is)\{\{[<%]\s*notice\s+([a-zA-Z0-9_-]+)\s*[>%]\}\}\s*(.*?)\s*\{\{[<%]\s*/notice\s*[>%]\}\}`)
+
+func normalizeHugoShortcodes(raw string) string {
+	return noticeBlockRe.ReplaceAllStringFunc(raw, func(match string) string {
+		sub := noticeBlockRe.FindStringSubmatch(match)
+		if len(sub) < 3 {
+			return match
+		}
+		kind := strings.ToLower(strings.TrimSpace(sub[1]))
+		label := strings.ToUpper(kind[:1]) + kind[1:]
+		body := strings.TrimSpace(sub[2])
+
+		lines := strings.Split(body, "\n")
+		var out strings.Builder
+		fmt.Fprintf(&out, "\n> **%s:** ", label)
+		for i, line := range lines {
+			trimmed := strings.TrimSpace(line)
+			if i == 0 {
+				out.WriteString(trimmed)
+			} else if trimmed == "" {
+				out.WriteString("\n>")
+			} else {
+				out.WriteString("\n> ")
+				out.WriteString(trimmed)
+			}
+		}
+		out.WriteString("\n\n")
+		return out.String()
+	})
+}
+
+// tokenize splits text into lowercase alphanumeric+underscore tokens
+// (preserving ThingsDB snake_case names).
 func tokenize(s string) []string {
 	s = strings.ToLower(s)
 	var tokens []string
@@ -340,17 +375,56 @@ func (idx *DocIndex) SearchHits(query string, limit int) []DocSearchHit {
 
 		for _, tok := range qTokens {
 			hit := false
+
+			// Title token matching (exact -> prefix -> substring)
 			if c.titleTokens[tok] {
 				score += 10
 				hit = true
+			} else {
+				bestTitleScore := 0
+				for tTok := range c.titleTokens {
+					if strings.HasPrefix(tTok, tok) {
+						if bestTitleScore < 7 {
+							bestTitleScore = 7
+						}
+					} else if len(tok) >= 3 && strings.Contains(tTok, tok) {
+						if bestTitleScore < 4 {
+							bestTitleScore = 4
+						}
+					}
+				}
+				if bestTitleScore > 0 {
+					score += bestTitleScore
+					hit = true
+				}
 			}
+
+			// Body token matching (exact -> prefix -> substring)
 			if tf, ok := c.bodyTokens[tok]; ok {
 				if tf > 3 {
-					tf = 3 // Cap term-frequency spam
+					tf = 3
 				}
 				score += tf * 2
 				hit = true
+			} else {
+				bestBodyScore := 0
+				for bTok := range c.bodyTokens {
+					if strings.HasPrefix(bTok, tok) {
+						if bestBodyScore < 2 {
+							bestBodyScore = 2
+						}
+					} else if len(tok) >= 3 && strings.Contains(bTok, tok) {
+						if bestBodyScore < 1 {
+							bestBodyScore = 1
+						}
+					}
+				}
+				if bestBodyScore > 0 {
+					score += bestBodyScore
+					hit = true
+				}
 			}
+
 			if hit {
 				matchedTokens++
 			}

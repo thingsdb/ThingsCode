@@ -84,13 +84,12 @@ export default function StudioTopBar() {
           setIsExplorerOpen(true);
         }
       }
-      if (event.ctrlKey && event.key === 'i') {
-        event.preventDefault();
-        if (!isCopilotOpen && !isDialogOpen()) {
-          setIsCopilotOpen(true);
-        }
-      }
-      if (event.key === 'F1') {
+      if (
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        event.key.toLowerCase() === 'h'
+      ) {
         event.preventDefault();
         if (!isDocsOpen && !isDialogOpen()) {
           setIsDocsOpen(true);
@@ -101,7 +100,7 @@ export default function StudioTopBar() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isSearchOpen, isExplorerOpen, isCopilotOpen]);
+  }, [isSearchOpen, isExplorerOpen, isCopilotOpen, isDocsOpen]);
 
   return (
     <Flex
@@ -273,27 +272,7 @@ export default function StudioTopBar() {
           </IconButton>
         </Tooltip>
 
-        {/* DOCUMENTATION LINK */}
-        <Tooltip content="Open ThingsDB documentation page">
-          <IconButton
-            variant="ghost"
-            size="2"
-            color="gray"
-            className="cursor-pointer"
-            asChild
-          >
-            <a
-              href="https://docs.thingsdb.io/v1/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <ReaderIcon width="16" height="16" />
-            </a>
-          </IconButton>
-        </Tooltip>
-
-        {/* DOCUMENTATION SEARCH MODAL */}
-        <Tooltip content="Search ThingsDB documentation (F1)">
+        <Tooltip content="Search ThingsDB documentation (Alt+H)">
           <IconButton
             variant="ghost"
             size="2"
