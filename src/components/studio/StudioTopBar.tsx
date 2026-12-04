@@ -1,5 +1,5 @@
 import { Flex, Text, Button, Tooltip, IconButton, Separator, Box, Badge } from '@radix-ui/themes';
-import { ExitIcon, MoonIcon, PlayIcon, SunIcon, UpdateIcon, GitHubLogoIcon, ReaderIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, CubeIcon, PersonIcon, MixerHorizontalIcon } from '@radix-ui/react-icons';
+import { ExitIcon, MoonIcon, PlayIcon, SunIcon, UpdateIcon, GitHubLogoIcon, ReaderIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, CubeIcon, PersonIcon, MixerHorizontalIcon, MagicWandIcon } from '@radix-ui/react-icons';
 import { useActiveWorkspace, useError, useWebSocket } from '../../hooks';
 import { useTheme } from '../../hooks';
 import ScopeSelector from './ScopeSelector';
@@ -12,11 +12,13 @@ import ThingExplorerModal from '../ThingExplorerModal';
 import MyUserModal from './MyUserModal';
 import DiagramLauncher from '../diagram/DiagramLauncher';
 import { isDialogOpen } from '../../utils';
+import CopilotModal from './CopilotModal';
+import DocsHelpModal from './DocsHelpModal';
 
 
 export default function StudioTopBar() {
   const { status, emit } = useWebSocket();
-  const { loading, activeScope, activeFile, setActiveScopeState, setActiveFile, updateQueryVars, activeFilename, refreshScopes, activeContent, workspace, isExecuting, execCode, scopes, files } = useActiveWorkspace();
+  const { copilotProfile, loading, activeScope, activeFile, setActiveScopeState, setActiveFile, updateQueryVars, activeFilename, refreshScopes, activeContent, workspace, isExecuting, execCode, scopes, files } = useActiveWorkspace();
   const { appearance, toggleAppearance } = useTheme();
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -24,6 +26,9 @@ export default function StudioTopBar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isExplorerOpen, setIsExplorerOpen] = useState(false);
   const [isMyUserOpen, setIsMyUserOpen] = useState(false);
+  const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [isDocsOpen, setIsDocsOpen] = useState(false);
+
   const { setErrorMessage } = useError();
 
   const isTiCode = activeFilename?.endsWith('.ti') ?? false;
@@ -65,8 +70,6 @@ export default function StudioTopBar() {
     }
   };
 
-
-
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey && event.key === 'p') {
@@ -81,12 +84,23 @@ export default function StudioTopBar() {
           setIsExplorerOpen(true);
         }
       }
+      if (
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        event.key.toLowerCase() === 'h'
+      ) {
+        event.preventDefault();
+        if (!isDocsOpen && !isDialogOpen()) {
+          setIsDocsOpen(true);
+        }
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isSearchOpen, isExplorerOpen]);
+  }, [isSearchOpen, isExplorerOpen, isCopilotOpen, isDocsOpen]);
 
   return (
     <Flex
@@ -188,6 +202,24 @@ export default function StudioTopBar() {
             disabled={!isCollectionScope || isRefreshing || loading || isExplorerOpen}
           />
 
+          <Separator orientation="vertical" size="1" />
+
+          <IconButton
+            variant="ghost"
+            color={copilotProfile ? 'iris' : 'gray'}
+            size="2"
+            disabled={isRefreshing || loading || isCopilotOpen}
+            onClick={() => { setIsCopilotOpen(true); }}
+            title={
+              copilotProfile
+                ? `Open ThingsCode Copilot — ${copilotProfile.name} (Ctrl+i)`
+                : 'Configure ThingsCode Copilot (Ctrl+i)'
+            }
+            className={`relative ${isRefreshing || loading || isCopilotOpen ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+          >
+            <MagicWandIcon width="16" height="16" />
+          </IconButton>
+
           {workspace.type && <Separator orientation="vertical" size="1" /> }
 
           {workspace.type === 'production' && (
@@ -240,22 +272,16 @@ export default function StudioTopBar() {
           </IconButton>
         </Tooltip>
 
-        {/* DOCUMENTATION LINK */}
-        <Tooltip content="Open ThingsDB documentation page">
+        <Tooltip content="Search ThingsDB documentation (Alt+H)">
           <IconButton
             variant="ghost"
             size="2"
             color="gray"
+            disabled={isDocsOpen}
+            onClick={() => { setIsDocsOpen(true); }}
             className="cursor-pointer"
-            asChild
           >
-            <a
-              href="https://docs.thingsdb.io/v1/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <ReaderIcon width="16" height="16" />
-            </a>
+            <ReaderIcon width="16" height="16" />
           </IconButton>
         </Tooltip>
 
@@ -333,6 +359,18 @@ export default function StudioTopBar() {
       {isMyUserOpen && (
         <MyUserModal
           onClose={() => { setIsMyUserOpen(false); }}
+        />
+      )}
+      {isCopilotOpen && (
+        <CopilotModal
+          key={`${workspace.id ?? 'none'}:${activeScope}`}
+          scope={activeScope ?? ''}
+          onClose={() => { setIsCopilotOpen(false); }}
+        />
+      )}
+      {isDocsOpen && (
+        <DocsHelpModal
+          onClose={() => { setIsDocsOpen(false); }}
         />
       )}
     </Flex>

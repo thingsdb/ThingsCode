@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import { type ProjectFile, type Room, type Scope, type Workspace } from '../types';
+import { type CopilotProfile, type ProjectFile, type Room, type Scope, type Workspace } from '../types';
 
 
 interface ActiveWorkspaceContextType {
@@ -9,6 +9,7 @@ interface ActiveWorkspaceContextType {
   activeFilename: string | null;
   activeContent: string | null;
   activeFile: ProjectFile | null;  // derived from activeFilename
+  copilotProfile: CopilotProfile | null;
   scopes: Scope[];
   activeScope: string | null;
   requireCommit: boolean;
@@ -18,6 +19,7 @@ interface ActiveWorkspaceContextType {
   setActiveScopeState: (scope: string) => void;
   setActiveContent: (content: string) => void;
   setActiveFile: (filename: string) => void;
+  setCopilotProfile: (profile: CopilotProfile | null) => void;
   createFile: (filename: string) => Promise<void>;
   renameFile: (filename: string, newFilename: string) => Promise<void>;
   deleteFile: (filename: string) => Promise<void>;

@@ -278,3 +278,33 @@ export type TreeNodeType =
   | ThingId
   | TreeNodeType[]
   | { [key: string]: TreeNodeType };
+
+
+export interface CopilotProfile {
+  id: string;
+  name: string;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  timeout: number;
+  isBuiltIn: boolean;
+}
+
+export type CopilotProfileInput = Omit<CopilotProfile, 'id' | 'isBuiltIn'>;
+
+export interface Copilot {
+  profiles: CopilotProfile;
+}
+
+export interface CopilotAnswer {
+  answer: string;
+}
+
+export interface DocSearchHit {
+  path: string;
+  breadcrumb: string;
+  heading: string;
+  content: string;
+  score: number;
+  subpages?: string[];
+}

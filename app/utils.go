@@ -2,10 +2,15 @@ package app
 
 import (
 	"bytes"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -286,4 +291,117 @@ func OpenUrl(url string) error {
 	}
 	args = append(args, url)
 	return exec.Command(cmd, args...).Run()
+}
+
+// Helper to encrypt plain text into a Base64 encrypted string
+func encrypt(plainText string, key []byte) (string, error) {
+	if plainText == "" {
+		return "", nil
+	}
+
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return "", err
+	}
+
+	aesGCM, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+
+	// Create a unique random nonce (initialization vector) for this specific encryption run
+	nonce := make([]byte, aesGCM.NonceSize())
+	if _, err = io.ReadFull(rand.Reader, nonce); err != nil {
+		return "", err
+	}
+
+	// Seal encrypts and authenticates the text
+	ciphertext := aesGCM.Seal(nonce, nonce, []byte(plainText), nil)
+
+	// Convert to Base64 so it can safely live inside a text JSON file
+	return base64.StdEncoding.EncodeToString(ciphertext), nil
+}
+
+// Helper to decrypt a Base64 encrypted string back to plain text
+func decrypt(cryptoText string, key []byte) (string, error) {
+	if cryptoText == "" {
+		return "", nil
+	}
+
+	ciphertext, err := base64.StdEncoding.DecodeString(cryptoText)
+	if err != nil {
+		return "", err
+	}
+
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return "", err
+	}
+
+	aesGCM, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+
+	nonceSize := aesGCM.NonceSize()
+	if len(ciphertext) < nonceSize {
+		return "", errors.New("ciphertext too short")
+	}
+
+	// Split out the nonce and the actual encrypted payload data split point
+	nonce, actualCiphertext := ciphertext[:nonceSize], ciphertext[nonceSize:]
+
+	plainTextBytes, err := aesGCM.Open(nil, nonce, actualCiphertext, nil)
+	if err != nil {
+		return "", fmt.Errorf("decryption failed (bad key or corrupted data): %w", err)
+	}
+
+	return string(plainTextBytes), nil
+}
+
+// Helper to get a secret key
+func getOrCreateSecretKey() ([]byte, error) {
+	if theSecretKey != nil {
+		return theSecretKey, nil
+	}
+
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return nil, fmt.Errorf("could not find home directory: %w", err)
+	}
+
+	keyPath := filepath.Join(homeDir, ".thingscode-key")
+
+	key, err := os.ReadFile(keyPath)
+	if err == nil {
+		if len(key) != 32 {
+			return nil, fmt.Errorf("stored key is invalid size (got %d bytes, want 32)", len(key))
+		}
+		theSecretKey = key
+		return key, nil
+	}
+
+	if errors.Is(err, os.ErrNotExist) {
+		log.Println("No encryption key found. Generating a unique secret key...")
+
+		newKey := make([]byte, 32)
+		if _, err := rand.Read(newKey); err != nil {
+			return nil, fmt.Errorf("failed to generate secure random bytes: %w", err)
+		}
+
+		// 0600 means: Owner can read/write. Group and World have 0 access (---)
+		if err := os.WriteFile(keyPath, newKey, 0600); err != nil {
+			return nil, fmt.Errorf("failed to write secure key file: %w", err)
+		}
+
+		if err := os.Chmod(keyPath, 0600); err != nil {
+			return nil, fmt.Errorf("failed to strictly enforce 0600 permissions: %w", err)
+		}
+
+		theSecretKey = newKey
+		return newKey, nil
+	}
+
+	// Any other unexpected file OS system errors
+	return nil, err
 }
