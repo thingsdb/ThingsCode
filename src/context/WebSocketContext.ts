@@ -6,6 +6,7 @@ interface WebSocketContextType {
     type: string,
     payload?: unknown,
     useLossless?: boolean,
+    timeout?: number,
   ) => Promise<TResponse>;
 }
 

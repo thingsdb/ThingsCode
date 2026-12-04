@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/thingsdb/ThingsCode/app"
+	"github.com/thingsdb/ThingsCode/copilot"
 	"github.com/thingsdb/ThingsCode/install"
 )
 
@@ -47,6 +48,10 @@ func main() {
 	if *cmdVersion {
 		fmt.Printf("ThingsCode Version %s\n", app.Version)
 		os.Exit(0)
+	}
+
+	if copilot.GetDocIndex() == nil {
+		log.Fatal("Failed to initialize copilot docs index")
 	}
 
 	settingsFile := *settingsFilePtr

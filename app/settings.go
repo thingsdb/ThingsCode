@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/thingsdb/ThingsCode/copilot"
 	"github.com/thingsdb/go-thingsdb"
 	"github.com/vmihailenco/msgpack/v5"
 )
@@ -90,6 +92,21 @@ func (s *Settings) FetchWorkspaces() []*Workspace {
 	return decryptedList
 }
 
+func (s *Settings) FetchCopilotProfiles() []CopilotProfile {
+	return s.Copilot.Profiles
+}
+
+func (s *Settings) FetchCopilotProfile(id string) (*CopilotProfile, error) {
+	w, err := s.getWorkspace(id)
+	if err != nil {
+		return nil, err
+	}
+	if w.CopilotProfileId == nil {
+		return nil, nil
+	}
+	return s.getCopilotProfile(*w.CopilotProfileId)
+}
+
 func (s *Settings) AddWorkspace(w *Workspace) (*WorkspaceID, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -155,6 +172,50 @@ func (s *Settings) CloseWorkspace(id string) error {
 
 	// This will cleanup temporary stuff
 	w.LastAccess = time.Date(1970, time.January, 1, 0, 0, 0, 0, time.UTC)
+	return nil
+}
+
+func (s *Settings) SetWorkspaceCopilot(wsId string, cpId *string) error {
+	w, err := s.getWorkspace(wsId)
+	if err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	w.CopilotProfileId = cpId
+
+	if err := s.Save(); err != nil {
+		return fmt.Errorf("failed to commit workspace updates to disk: %w", err)
+	}
+	return nil
+}
+
+func (s *Settings) RemoveCopilotProfile(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for _, w := range s.Workspaces {
+		if w.CopilotProfileId != nil && *w.CopilotProfileId == id {
+			w.CopilotProfileId = nil
+		}
+	}
+
+	idx := -1
+	for i, cp := range s.Copilot.Profiles {
+		if cp.ID == id {
+			idx = i
+			break
+		}
+	}
+
+	if idx == -1 {
+		return fmt.Errorf("copilot profile with ID %s not found", id)
+	}
+
+	s.Copilot.Profiles = slices.Delete(s.Copilot.Profiles, idx, idx+1)
+	_ = s.Save()
 	return nil
 }
 
@@ -954,6 +1015,55 @@ func (s *Settings) FetchThing(c *ThingReq, wsConn *websocket.Conn) (any, error) 
 	return FetchThing(conn, c.Scope, c.ThingsID)
 }
 
+func (s *Settings) CopilotAsk(ca *CopilotAsk, wsConn *websocket.Conn) (*CopilotAnswer, error) {
+	w, err := s.getWorkspace(ca.ID)
+	if err != nil {
+		return nil, err
+	}
+	if w.CopilotProfileId == nil {
+		return nil, errors.New("no copilot profile selected for the current workspace")
+	}
+	profile, err := s.getCopilotProfile(*w.CopilotProfileId)
+	if err != nil {
+		return nil, err
+	}
+
+	w.mu.Lock()
+	conn, err := s.getConn(w, wsConn)
+	w.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+
+	answer, err := copilot.Ask(
+		ctx,
+		copilot.ProviderConfig{
+			Name:    profile.Name,
+			BaseURL: profile.BaseUrl,
+			APIKey:  profile.ApiKey,
+			Model:   profile.Model,
+			Timeout: profile.Timeout,
+		},
+		&thingsdbRunner{conn: conn},
+		copilot.AskRequest{
+			Scope:         ca.Scope,
+			Prompt:        ca.Prompt,
+			EditorContent: ca.EditorContent,
+			History:       ca.History,
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &CopilotAnswer{
+		Answer: answer,
+	}, nil
+}
+
 func (s *Settings) StartCleanTask() {
 	ticker := time.NewTicker(1 * time.Minute)
 	threshold := 4 * time.Hour
@@ -985,6 +1095,26 @@ func (s *Settings) getWorkspace(id string) (*Workspace, error) {
 	w.LastAccess = time.Now()
 
 	return w, nil
+}
+
+func (s *Settings) getCopilotProfile(id string) (*CopilotProfile, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	targetIndex := -1
+	for i, cp := range s.Copilot.Profiles {
+		if cp.ID == id {
+			targetIndex = i
+			break
+		}
+	}
+
+	if targetIndex == -1 {
+		return nil, fmt.Errorf("copilot profile with ID %s not found", id)
+	}
+
+	cp := s.Copilot.Profiles[targetIndex]
+	return &cp, nil
 }
 
 func (s *Settings) getConn(ws *Workspace, wsConn *websocket.Conn) (*thingsdb.Conn, error) {
@@ -1076,6 +1206,7 @@ func loadOrCreateSettings(filename string) (*Settings, error) {
 	cfg := &Settings{
 		FilePath: filename,
 		WM:       NewWorkspaceManager(),
+		Copilot:  CopilotType{Profiles: []CopilotProfile{}},
 	}
 
 	data, err := os.ReadFile(filename)
@@ -1152,4 +1283,20 @@ func (s *Settings) CleanTask(threshold time.Duration) {
 			}
 		}(directoriesToWipe)
 	}
+}
+
+func (s *Settings) AddCopilotProfile(cp *CopilotProfile) (*CopilotProfile, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cp.GenerateID()
+	s.Copilot.Profiles = append(s.Copilot.Profiles, *cp)
+
+	if cp.Timeout <= 0 {
+		cp.Timeout = 60
+	}
+
+	if err := s.Save(); err != nil {
+		return nil, fmt.Errorf("failed to commit copilot profile updates to disk: %w", err)
+	}
+	return cp, nil
 }

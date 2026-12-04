@@ -97,7 +97,7 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
     };
   }, [appendWarning, setNodeStatus, appendEmitEvent]);
 
-  const emit = useCallback(<TResponse = unknown>(type: string, payload?: unknown, useLossless?: boolean): Promise<TResponse> => {
+  const emit = useCallback(<TResponse = unknown>(type: string, payload?: unknown, useLossless?: boolean, timeout?: number): Promise<TResponse> => {
     return new Promise((resolve, reject) => {
       if (socketRef.current?.readyState !== WebSocket.OPEN) {
         reject(new Error('WebSocket is not connected'));
@@ -125,7 +125,7 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
           pendingRequestsRef.current.get(msgId)?.reject(new Error(`Request "${type}" timed out.`));
           pendingRequestsRef.current.delete(msgId);
         }
-      }, 20000);
+      }, timeout || 20000);
     });
   }, []);
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext, useRef, useMemo } from 'react';
 import { useActiveWorkspaceId, useWebSocket, useEvent, useError } from '../hooks';
 import WorkspaceNotFound from '../components/WorkspaceNotFound';
 import { ActiveWorkspaceContext, WorkspaceContext } from '../context';
-import type { ProjectFile, Result, Room, Scope } from '../types';
+import { type CopilotProfile, type ProjectFile, type Result, type Room, type Scope } from '../types';
 import { errStr } from '../utils';
 import { parse } from 'lossless-json';
 
@@ -27,6 +27,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   const [files, setFiles] = useState<ProjectFile[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [activeFilename, setActiveFilename] = useState<string | null>(null);
+  const [copilotProfile, setCopilotProfile] = useState<CopilotProfile | null>(null);
   const [activeContent, setActiveContent] = useState<string | null>(null);
   const [scopes, setScopes] = useState<Scope[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,11 +61,12 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     const loadWorkspaceData = async () => {
       let isFailed = false;
       try {
-        const [_files, _scopes, _fileScopes, _rooms] = await Promise.all([
+        const [_files, _scopes, _fileScopes, _rooms, _copilotProfile] = await Promise.all([
           emit<ProjectFile[]>('FETCH_FILES', currentWorkspace),
           emit<Scope[]>('FETCH_SCOPES', currentWorkspace),
           emit<Record<string, string>>('FETCH_FILE_SCOPES', currentWorkspace),
           emit<Room[]>('FETCH_ROOMS', currentWorkspace),
+          emit<CopilotProfile>('FETCH_COPILOT_PROFILE', currentWorkspace),
         ]);
 
         if (activeFetchRef.current !== currentWorkspace.id) return;
@@ -73,6 +75,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         setScopes(_scopes);
         setFileScopes(_fileScopes);
         setRooms(_rooms);
+        setCopilotProfile(_copilotProfile);
 
         if (_files.length > 0) {
           const savedSelectedFile = localStorage.getItem('ticode-selected-file');
@@ -385,6 +388,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       activeFilename,
       activeContent,
       activeFile,
+      copilotProfile,
       scopes,
       activeScope,
       requireCommit,
@@ -394,6 +398,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       setActiveScopeState,
       setActiveContent,
       setActiveFile,
+      setCopilotProfile,
       createFile,
       renameFile,
       deleteFile,

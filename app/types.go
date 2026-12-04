@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/thingsdb/ThingsCode/copilot"
 	"github.com/thingsdb/go-thingsdb"
 )
 
@@ -135,10 +136,11 @@ type Workspace struct {
 	Type           string    `json:"type,omitempty"`
 
 	// Room & FileScopes only for local JSON, webserver by own request
-	FileScopes map[string]string `json:"fileScopes"`
-	Rooms      []*Room           `json:"rooms"`
-	mu         sync.RWMutex      `json:"-"`
-	conn       *thingsdb.Conn    `json:"-"`
+	FileScopes       map[string]string `json:"fileScopes"`
+	Rooms            []*Room           `json:"rooms"`
+	CopilotProfileId *string           `json:"copilotProfileId"`
+	mu               sync.RWMutex      `json:"-"`
+	conn             *thingsdb.Conn    `json:"-"`
 }
 
 type WorkspaceID struct {
@@ -171,11 +173,25 @@ type WSRoomDeletePayload struct {
 	RoomID      uint64 `json:"roomId"`
 }
 
+type CopilotProfile struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	BaseUrl string `json:"baseUrl"`
+	ApiKey  string `json:"apiKey,omitempty"`
+	Model   string `json:"model"`
+	Timeout int    `json:"timeout"`
+}
+
+type CopilotType struct {
+	Profiles []CopilotProfile `json:"profiles"`
+}
+
 type Settings struct {
 	mu         sync.RWMutex      `json:"-"`
 	FilePath   string            `json:"-"`
 	WM         *WorkspaceManager `json:"-"`
 	Workspaces []*Workspace      `json:"workspaces"`
+	Copilot    CopilotType       `json:"copilot"`
 }
 
 type UpdateFileScope struct {
@@ -412,4 +428,30 @@ type Module struct {
 type Scope struct {
 	Name          string `json:"name"`
 	RequireCommit bool   `json:"requireCommit"`
+}
+
+type SetWsCp struct {
+	WorkspaceID      string  `json:"workspaceId"`
+	CopilotProfileID *string `json:"copilotProfileId"`
+}
+
+type CopilotProfileID struct {
+	ID string `json:"id"`
+}
+
+type CopilotAsk struct {
+	ID            string                   `json:"id"`
+	Scope         string                   `json:"scope"`
+	Prompt        string                   `json:"prompt"`
+	EditorContent *string                  `json:"editorContent"`
+	History       []copilot.HistoryMessage `json:"history,omitempty"`
+}
+
+type CopilotAnswer struct {
+	Answer string `json:"answer"`
+}
+
+type CopilotSearchDocs struct {
+	Query string `json:"query"`
+	Limit int    `json:"limit"`
 }
