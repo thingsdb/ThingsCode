@@ -62,59 +62,9 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 			continue
 		}
 
-		// ROUTE BY TYPE
-		// log.Printf("MSG TYPE START: %s", msg.Type)
-
 		switch msg.Type {
 		case "FETCH_WORKSPACES":
 			_ = writeResponse(wsConn, &msg, currentSettings.FetchWorkspaces())
-		case "FETCH_COPILOT_PROFILES":
-			_ = writeResponse(wsConn, &msg, currentSettings.FetchCopilotProfiles())
-		case "FETCH_COPILOT_PROFILE":
-			var ws Workspace
-			if err := json.Unmarshal(msg.Payload, &ws); err != nil {
-				_ = writeError(wsConn, &msg, err)
-				continue
-			}
-			if res, err := currentSettings.FetchCopilotProfile(ws.ID); err != nil {
-				_ = writeError(wsConn, &msg, err)
-			} else {
-				_ = writeResponse(wsConn, &msg, res)
-			}
-
-		case "ADD_COPILOT_PROFILE":
-			var cp CopilotProfile
-			if err := json.Unmarshal(msg.Payload, &cp); err != nil {
-				_ = writeError(wsConn, &msg, err)
-				continue
-			}
-			if res, err := currentSettings.AddCopilotProfile(&cp); err != nil {
-				_ = writeError(wsConn, &msg, err)
-			} else {
-				_ = writeResponse(wsConn, &msg, res)
-			}
-		case "SET_WORKSPACE_COPILOT":
-			var SetWsCp SetWsCp
-			if err := json.Unmarshal(msg.Payload, &SetWsCp); err != nil {
-				_ = writeError(wsConn, &msg, err)
-				continue
-			}
-			if err := currentSettings.SetWorkspaceCopilot(SetWsCp.WorkspaceID, SetWsCp.CopilotProfileID); err != nil {
-				_ = writeError(wsConn, &msg, err)
-			} else {
-				_ = writeResponse(wsConn, &msg, nil)
-			}
-		case "REMOVE_COPILOT_PROFILE":
-			var cpId CopilotProfileID
-			if err := json.Unmarshal(msg.Payload, &cpId); err != nil {
-				_ = writeError(wsConn, &msg, err)
-				continue
-			}
-			if err := currentSettings.RemoveCopilotProfile(cpId.ID); err != nil {
-				_ = writeError(wsConn, &msg, err)
-			} else {
-				_ = writeResponse(wsConn, &msg, nil)
-			}
 		case "UPDATE_WORKSPACE":
 			var ws Workspace
 			if err := json.Unmarshal(msg.Payload, &ws); err != nil {
@@ -511,6 +461,64 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 			} else {
 				_ = writeResponse(wsConn, &msg, res)
 			}
+		case "FETCH_COPILOT_PROFILES":
+			_ = writeResponse(wsConn, &msg, currentSettings.FetchCopilotProfiles())
+		case "FETCH_COPILOT_PROFILE":
+			var ws Workspace
+			if err := json.Unmarshal(msg.Payload, &ws); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.FetchCopilotProfile(ws.ID); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+
+		case "ADD_COPILOT_PROFILE":
+			var cp CopilotProfile
+			if err := json.Unmarshal(msg.Payload, &cp); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.AddCopilotProfile(&cp); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+ 		case "UPDATE_COPILOT_PROFILE":
+			var cp CopilotProfile
+			if err := json.Unmarshal(msg.Payload, &cp); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.UpdateCopilotProfile(&cp); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+		case "SET_WORKSPACE_COPILOT":
+			var SetWsCp SetWsCp
+			if err := json.Unmarshal(msg.Payload, &SetWsCp); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if err := currentSettings.SetWorkspaceCopilot(SetWsCp.WorkspaceID, SetWsCp.CopilotProfileID); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, nil)
+			}
+		case "REMOVE_COPILOT_PROFILE":
+			var cpId CopilotProfileID
+			if err := json.Unmarshal(msg.Payload, &cpId); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if err := currentSettings.RemoveCopilotProfile(cpId.ID); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, nil)
+			}
 		case "COPILOT_ASK":
 			var copilotAsk CopilotAsk
 			if err := json.Unmarshal(msg.Payload, &copilotAsk); err != nil {
@@ -534,11 +542,8 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 			}
 			hits := copilot.GetDocIndex().SearchHits(req.Query, limit)
 			_ = writeResponse(wsConn, &msg, hits)
-
 		default:
 			_ = writeError(wsConn, &msg, fmt.Errorf("unknown msg Type: %s", msg.Type))
 		}
-
-		// log.Printf("MSG TYPE END: %s", msg.Type)
 	}
 }

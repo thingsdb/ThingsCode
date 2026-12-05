@@ -12,6 +12,9 @@ import (
 	"time"
 )
 
+const maxHistoryMessages = 8
+const maxToolIterations = 12
+
 type QueryRunner interface {
 	RunQuery(ctx context.Context, scope string, code string, vars map[string]any) (any, error)
 }
@@ -33,6 +36,7 @@ type AskRequest struct {
 	Scope         string
 	Prompt        string
 	EditorContent *string
+	EditorError   *string
 	History       []HistoryMessage
 }
 
@@ -50,6 +54,7 @@ type toolCall struct {
 		Name      string `json:"name"`
 		Arguments string `json:"arguments"`
 	} `json:"function"`
+	ExtraContent json.RawMessage `json:"extra_content,omitempty"`
 }
 
 type chatCompletionRequest struct {
@@ -68,8 +73,6 @@ type chatCompletionResponse struct {
 	} `json:"error,omitempty"`
 }
 
-const maxToolIterations = 6
-
 // Ask runs the OpenAI-compatible chat completion loop with ThingsDB MCP tools.
 func Ask(ctx context.Context, cfg ProviderConfig, runner QueryRunner, req AskRequest) (string, error) {
 	if strings.TrimSpace(req.Prompt) == "" {
@@ -77,11 +80,26 @@ func Ask(ctx context.Context, cfg ProviderConfig, runner QueryRunner, req AskReq
 	}
 
 	systemPrompt := buildSystemPrompt(req.Scope)
-	userPrompt := req.Prompt
+
+	var contextParts []string
 	if req.EditorContent != nil && strings.TrimSpace(*req.EditorContent) != "" {
-		userPrompt = fmt.Sprintf(
-			"Current editor content:\n```ti\n%s\n```\n\nRequest:\n%s",
+		contextParts = append(contextParts, fmt.Sprintf(
+			"Current editor content:\n```ti\n%s\n```",
 			*req.EditorContent,
+		))
+	}
+	if req.EditorError != nil && strings.TrimSpace(*req.EditorError) != "" {
+		contextParts = append(contextParts, fmt.Sprintf(
+			"Last execution error:\n```\n%s\n```",
+			strings.TrimSpace(*req.EditorError),
+		))
+	}
+
+	userPrompt := req.Prompt
+	if len(contextParts) > 0 {
+		userPrompt = fmt.Sprintf(
+			"%s\n\nRequest:\n%s",
+			strings.Join(contextParts, "\n\n"),
 			req.Prompt,
 		)
 	}
@@ -90,7 +108,6 @@ func Ask(ctx context.Context, cfg ProviderConfig, runner QueryRunner, req AskReq
 		{Role: "system", Content: systemPrompt},
 	}
 
-	const maxHistoryMessages = 8
 	startIdx := 0
 	if len(req.History) > maxHistoryMessages {
 		startIdx = len(req.History) - maxHistoryMessages
@@ -243,6 +260,8 @@ Guidelines:
   - Thing IDs are accessed via .id() (e.g. thing(123)).
   - Types are created with T{} or T({}) for when payload is used.
   - Statements end with semicolons; A code block {...}; is a statement too and must be closed with semicolon; the last expression is returned.
+- Tool names (list_schema, type_info, enum_info, procedure_info, history_enabled, search_docs) are Copilot inspection tools—they are NOT ThingsDB functions. In ThingsDB (.ti) code, use built-in functions such as types_info(), type_info('T'), enums_info(), enum_info('E'), procedures_info(), procedure_info('p'), and collection_info().
+- Never invent or guess ThingsDB built-in function names. If unsure, call search_docs first.
 - Return clean, valid ThingsDB code ready to run in the editor. Keep explanations concise as // comments inside the code. and place ALL code in markdown "ti" codeblocks.
 `, scope))
 }

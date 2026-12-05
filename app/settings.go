@@ -1053,6 +1053,7 @@ func (s *Settings) CopilotAsk(ca *CopilotAsk, wsConn *websocket.Conn) (*CopilotA
 			Scope:         ca.Scope,
 			Prompt:        ca.Prompt,
 			EditorContent: ca.EditorContent,
+			EditorError:   ca.EditorError,
 			History:       ca.History,
 		},
 	)
@@ -1114,8 +1115,8 @@ func (s *Settings) getCopilotProfile(id string) (*CopilotProfile, error) {
 		return nil, fmt.Errorf("copilot profile with ID %s not found", id)
 	}
 
-	cp := s.Copilot.Profiles[targetIndex]
-	return &cp, nil
+	cp := &s.Copilot.Profiles[targetIndex]
+	return cp, nil
 }
 
 func (s *Settings) getConn(ws *Workspace, wsConn *websocket.Conn) (*thingsdb.Conn, error) {
@@ -1295,6 +1296,31 @@ func (s *Settings) AddCopilotProfile(cp *CopilotProfile) (*CopilotProfile, error
 	if cp.Timeout <= 0 {
 		cp.Timeout = 60
 	}
+
+	if err := s.Save(); err != nil {
+		return nil, fmt.Errorf("failed to commit copilot profile updates to disk: %w", err)
+	}
+	return cp, nil
+}
+
+func (s *Settings) UpdateCopilotProfile(cp *CopilotProfile) (*CopilotProfile, error) {
+	p, err := s.getCopilotProfile(cp.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if cp.Timeout <= 0 {
+		cp.Timeout = 60
+	}
+
+	p.ApiKey = cp.ApiKey
+	p.BaseUrl = cp.BaseUrl
+	p.Model = cp.Model
+	p.Name = cp.Name
+	p.Timeout = cp.Timeout
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	if err := s.Save(); err != nil {
 		return nil, fmt.Errorf("failed to commit copilot profile updates to disk: %w", err)

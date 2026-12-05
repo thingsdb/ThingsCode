@@ -444,6 +444,7 @@ type CopilotAsk struct {
 	Scope         string                   `json:"scope"`
 	Prompt        string                   `json:"prompt"`
 	EditorContent *string                  `json:"editorContent"`
+	EditorError   *string                  `json:"editorError"`
 	History       []copilot.HistoryMessage `json:"history,omitempty"`
 }
 
