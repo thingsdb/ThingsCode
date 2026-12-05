@@ -175,9 +175,9 @@ export default function CopilotPromptView({
                   onInsertCode={
                     onInsertCode
                       ? (code) => {
-                          onInsertCode(code);
-                          onClose();
-                        }
+                        onInsertCode(code);
+                        onClose();
+                      }
                       : undefined
                   }
                 />
