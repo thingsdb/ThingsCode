@@ -103,7 +103,7 @@ function buildModuleConfSnippet(
     if (hint?.type) metaParts.push(hint.type);
     if (isRequired) metaParts.push('required');
     if (isHidden) metaParts.push('hidden');
-    if (hint?.default !== undefined) metaParts.push(`default: ${hint.default}`);
+    if (hint?.default !== undefined) metaParts.push(`default: ${formatThingsDbValue(hint.default)}`);
     const metaComment = metaParts.length > 0 ? `  // ${metaParts.join(', ')}` : '';
 
     if (hasValue) {
@@ -432,7 +432,7 @@ export default function ModuleConfTab({
                               default:
                             </Text>
                             <Code size="1" variant="ghost" color="gray">
-                              {entry.hint.default}
+                              {formatThingsDbValue(entry.hint.default)}
                             </Code>
                           </Flex>
                         ) : entry.isMissingRequired ? (
@@ -468,7 +468,7 @@ export default function ModuleConfTab({
                       <Flex align="center" gap="1" mt="1">
                         <InfoCircledIcon width="12" height="12" style={{ color: 'var(--gray-9)' }} />
                         <Text size="1" color="gray">
-                          Default: <Code size="1" variant="ghost">{entry.hint.default}</Code>
+                          Default: <Code size="1" variant="ghost">{formatThingsDbValue(entry.hint.default)}</Code>
                         </Text>
                       </Flex>
                     )}
