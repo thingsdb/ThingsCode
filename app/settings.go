@@ -319,6 +319,33 @@ func (s *Settings) FetchFiles(id string) ([]ProjectFile, error) {
 	return ScanWorkspaceFiles(workPath)
 }
 
+func fetchScopes(conn *thingsdb.Conn) ([]Scope, error) {
+	userInfo, err := conn.UserInfo()
+	if err != nil {
+		return nil, err
+	}
+
+	// Sort on scopes so the collection scopes are ordered
+	slices.SortFunc(userInfo.Access, func(a, b thingsdb.Privilege) int {
+		return cmp.Compare(a.Scope, b.Scope)
+	})
+
+	scopes := make([]Scope, 0, 1)
+	for _, item := range userInfo.Access {
+		// Filter out @node as we know we have not enough access anyway
+		if item.Scope != "@node" {
+			var requireCommit bool
+			_ = conn.QueryInto(item.Scope, "history_enabled();", nil, &requireCommit)
+			scopes = append(scopes, Scope{
+				Name:          item.Scope,
+				RequireCommit: requireCommit,
+			})
+		}
+	}
+
+	return scopes, nil
+}
+
 func (s *Settings) FetchScopes(id string, wsConn *websocket.Conn) ([]Scope, error) {
 	w, err := s.getWorkspace(id)
 	if err != nil {
@@ -338,7 +365,7 @@ func (s *Settings) FetchScopes(id string, wsConn *websocket.Conn) ([]Scope, erro
 		require_commit: is_int(node_info().load().get('commit_history')),
 	};`, nil)
 	if err != nil {
-		return nil, err
+		return fetchScopes(conn)
 	}
 	var data UserInfoAndNodesInfo
 	if err := msgpack.Unmarshal(res, &data); err != nil {
