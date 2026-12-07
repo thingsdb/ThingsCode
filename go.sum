@@ -8,6 +8,8 @@ github.com/stretchr/testify v1.6.1 h1:hDPOHmpOpP40lSULcqw7IrRb/u7w6RpDC9399XyoNd
 github.com/stretchr/testify v1.6.1/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/h/Wwjteg=
 github.com/thingsdb/go-thingsdb v1.2.5 h1:E0ua5jHKHCbLa3AjFp2Q3m2TBaxu2qi58TK6JYZXtbw=
 github.com/thingsdb/go-thingsdb v1.2.5/go.mod h1:yX2pGXeidKIC7UyP3mSOd71csoXSa8j5/ISmcH79SQ8=
+github.com/thingsdb/go-thingsdb v1.3.0 h1:5bcJmgmbrj9QvTuRzQeIPeSk+vNtIOh0gYMJI941VpE=
+github.com/thingsdb/go-thingsdb v1.3.0/go.mod h1:yX2pGXeidKIC7UyP3mSOd71csoXSa8j5/ISmcH79SQ8=
 github.com/vmihailenco/msgpack/v5 v5.4.1 h1:cQriyiUvjTwOHg8QZaPihLWeRAAVoCpE00IUPn0Bjt8=
 github.com/vmihailenco/msgpack/v5 v5.4.1/go.mod h1:GaZTsDaehaPpQVyxrf5mtQlH+pc21PIudVV/E3rRQok=
 github.com/vmihailenco/tagparser/v2 v2.0.0 h1:y09buUbR+b5aycVFQs/g70pqKVZNBmxwAhO7/IwNM9g=
