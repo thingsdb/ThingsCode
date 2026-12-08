@@ -1,6 +1,6 @@
 ---
 title: "del_token"
-weight: 392
+weight: 394
 ---
 
 Delete a token.

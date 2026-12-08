@@ -1,6 +1,6 @@
 ---
 title: "rename_module"
-weight: 411
+weight: 413
 ---
 
 Rename a module.

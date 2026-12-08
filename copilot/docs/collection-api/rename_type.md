@@ -1,6 +1,6 @@
 ---
 title: "rename_type"
-weight: 347
+weight: 349
 ---
 
 Rename a [type](../../overview/type).

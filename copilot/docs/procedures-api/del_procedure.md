@@ -1,6 +1,6 @@
 ---
 title: "del_procedure"
-weight: 426
+weight: 428
 ---
 
 Delete a procedure.

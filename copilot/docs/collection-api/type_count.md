@@ -1,6 +1,6 @@
 ---
 title: "type_count"
-weight: 365
+weight: 367
 ---
 
 Returns the number of instances of a given [Type](../../overview/type) within a collection.

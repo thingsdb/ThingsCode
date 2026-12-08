@@ -1,6 +1,6 @@
 ---
 title: "counters"
-weight: 374
+weight: 376
 ---
 
 Returns `counters` for the ThingsDB node in the selected scope. Counters start all at zero when ThingsDB
