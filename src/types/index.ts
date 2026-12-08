@@ -224,7 +224,7 @@ export interface Backup {
 export interface ConfHint {
   doc?: string;
   type?: string;
-  default?: string|boolean|number;
+  default?: string|boolean|number|null;
   hidden?: boolean;
 }
 
