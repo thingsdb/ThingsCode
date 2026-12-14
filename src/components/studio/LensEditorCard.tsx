@@ -111,7 +111,7 @@ export default function LensEditorCard({
         border: '1px solid var(--gray-4)',
       }}
     >
-      {/* Card Header (Click to collapse/expand) */}
+      {/* Card Header */}
       <Flex
         justify="between"
         align="center"
@@ -170,7 +170,7 @@ export default function LensEditorCard({
         </Flex>
       </Flex>
 
-      {/* Test Results (Visible even when collapsed) */}
+      {/* Test Results */}
       {testSteps && (
         <Box
           mb={!isCollapsed ? '2' : '0'}

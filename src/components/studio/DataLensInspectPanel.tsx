@@ -14,32 +14,15 @@ export interface DataLensInspectPanelProps {
 }
 
 function extractThingId(value: unknown): number | undefined {
-  // 1. Plain integer (e.g. inspect query is simply `id;`)
+  // Plain integer (e.g. inspect query is simply `id;`)
   if (typeof value === 'number' && Number.isInteger(value)) {
     return value;
   }
 
-  // 2. ThingsDB thing reference (e.g. `{"#": 42}` or `isThingRef(value)`)
+  // Check if thing ref
   if (isThingRef(value)) {
     const id = Object.values(value as Record<string, unknown>)[0];
     return typeof id === 'number' && Number.isInteger(id) ? id : undefined;
-  }
-
-  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-    const obj = value as Record<string, unknown>;
-
-    if (typeof obj['#'] === 'number' && Number.isInteger(obj['#'])) {
-      return obj['#'];
-    }
-
-    // 3. Single-key object wrapping an integer ID (e.g. `{ id: 42 }` or `{ user_id: 42 }`)
-    const entries = Object.entries(obj);
-    if (entries.length === 1) {
-      const [, singleVal] = entries[0];
-      if (typeof singleVal === 'number' && Number.isInteger(singleVal)) {
-        return singleVal;
-      }
-    }
   }
 
   return undefined;
