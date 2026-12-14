@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Dialog, Flex, Button, Text, Tabs, Box, DataList, Badge, Code, IconButton } from '@radix-ui/themes';
 import { InfoCircledIcon, Share2Icon, RocketIcon, GearIcon, Link2Icon, UpdateIcon } from '@radix-ui/react-icons';
 import type { NodeInfo } from '../../types';

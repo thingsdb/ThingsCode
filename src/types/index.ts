@@ -247,6 +247,10 @@ export interface Module {
   githubRef?: string;  // GitHub reference (if GH module) e.g., default or tag
   githubRepo?: string;  // GitHub repository (if GH module)
   githubWithToken?: boolean;  // GitHub token auth used (or not) (if GH module)
+  ticode?: {
+    dataLenses?: Record<string, unknown>;
+    [key: string]: unknown;
+  };
 }
 
 export interface Scope {
@@ -307,4 +311,48 @@ export interface DocSearchHit {
   content: string;
   score: number;
   subpages?: string[];
+}
+
+export interface DataLensCodeAction {
+  label?: string; // Optional button label
+  title?: string; // Passed to CodeActionModal title
+  description?: string; // Passed to CodeActionModal description
+  initialCode: string; // Pre-filled ThingsDB query in CodeActionModal
+}
+
+export interface DataLensActions {
+  create?: DataLensCodeAction;
+  delete?: DataLensCodeAction;
+}
+
+export interface DataLensDefinition {
+  id: string;
+  name: string;
+  query: string;
+  actions?: DataLensActions;
+  idField?: string;  // defaults to 'id'
+  inspect?: string;
+  children?: DataLensDefinition[];
+}
+
+export interface DataLensGroup {
+  id: string;
+  name: string;
+  scope: string;
+  lenses: DataLensDefinition[];
+}
+
+export interface ExportedDataLensDefinition {
+  name: string;
+  query: string;
+  idField?: string;
+  inspect?: string;
+  actions?: DataLensActions;
+  children?: ExportedDataLensDefinition[];
+}
+
+export interface DataLensExportPayload {
+  version?: number;
+  scopeHint?: string;
+  lenses: ExportedDataLensDefinition[];
 }

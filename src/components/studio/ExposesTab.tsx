@@ -16,8 +16,7 @@ import {
   ChevronRightIcon,
   ChevronDownIcon,
 } from '@radix-ui/react-icons';
-import Editor from '@monaco-editor/react';
-import { useTheme } from '../../hooks';
+import CodeEditor from '../CodeEditor';
 
 export interface ExposedMethod {
   argmap?: string[];
@@ -31,7 +30,6 @@ interface ExposesTabProps {
 }
 
 export default function ExposesTab({ exposes, moduleName = 'module' }: ExposesTabProps) {
-  const { appearance } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedMethods, setExpandedMethods] = useState<Record<string, boolean>>({});
 
@@ -319,8 +317,7 @@ export default function ExposesTab({ exposes, moduleName = 'module' }: ExposesTa
                                   overflow: 'hidden',
                                 }}
                               >
-                                <Editor
-                                  theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+                                <CodeEditor
                                   language="json"
                                   path={`.ticode-module-expose-defaults-${moduleName}-${name}.json`}
                                   value={JSON.stringify(spec.defaults, null, 2)}

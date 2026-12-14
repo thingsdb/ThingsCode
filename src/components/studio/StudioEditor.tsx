@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box } from '@radix-ui/themes';
-import Editor, { type Monaco } from '@monaco-editor/react';
+import { type Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
-import { useTheme, useActiveWorkspace } from '../../hooks';
+import { useActiveWorkspace } from '../../hooks';
 import { registerThingsDBLanguage } from '../../utils/thingsdb';
 import NoActiveFile from './NoActiveFile';
+import CodeEditor from '../CodeEditor';
 
 interface StudioEditorProps {
   onCreateFile: () => void;
 }
 
 export default function StudioEditor({ onCreateFile }: StudioEditorProps) {
-  const { appearance } = useTheme();
   const { isExecuting, execCode, activeScope, activeFile, activeContent, setActiveContent, storeFileContent } = useActiveWorkspace();
 
   const currentFilename = activeFile?.filename ?? '';
@@ -144,9 +144,8 @@ export default function StudioEditor({ onCreateFile }: StudioEditorProps) {
         transition: 'opacity 0.2s ease',
       }}
     >
-      <Editor
+      <CodeEditor
         path={currentFilename}
-        theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
         value={localCode}
         onChange={(val) => { setLocalCode(val ?? ''); }}
         beforeMount={handleEditorWillMount}

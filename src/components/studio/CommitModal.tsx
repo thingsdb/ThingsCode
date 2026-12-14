@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Dialog, Flex, Text, Badge, Box, Button, Spinner, Callout } from '@radix-ui/themes';
 import { ExclamationTriangleIcon, CalendarIcon, PersonIcon } from '@radix-ui/react-icons';
-import Editor from '@monaco-editor/react';
-import { useTheme, useWebSocket, useActiveWorkspaceId } from '../../hooks';
+import { useWebSocket, useActiveWorkspaceId } from '../../hooks';
 import { errStr, renderTextWithLinks } from '../../utils';
 import type { Commit } from '../../types';
+import CodeEditor from '../CodeEditor';
 
 
 interface CommitModalProps {
@@ -16,7 +16,6 @@ interface CommitModalProps {
 export default function CommitModal({ commitId, scope, onClose }: CommitModalProps) {
   const { emit } = useWebSocket();
   const activeId = useActiveWorkspaceId();
-  const { appearance } = useTheme();
 
   const [commit, setCommit] = useState<Commit | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -128,11 +127,10 @@ export default function CommitModal({ commitId, scope, onClose }: CommitModalPro
                   opacity: 0.75,  // dimmed when read-only
                 }}
               >
-                <Editor
+                <CodeEditor
                   language="thingsdb"
                   path=".ticode-commit-code.ti"
-                  value={commit.code}
-                  theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+                  value={commit.code ?? ''}
                   options={{
                     readOnly: true,
                     domReadOnly: true,

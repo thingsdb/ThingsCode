@@ -1,13 +1,12 @@
 import { Box, Callout, Flex, Text, IconButton, Tooltip } from '@radix-ui/themes';
 import { InfoCircledIcon, ExclamationTriangleIcon, CopyIcon, CheckIcon, ClockIcon, FileTextIcon, CodeIcon } from '@radix-ui/react-icons';
-import Editor from '@monaco-editor/react';
-import { useActiveWorkspace, useTheme } from '../../hooks';
+import { useActiveWorkspace } from '../../hooks';
 import { useMemo, useState } from 'react';
 import type { Result } from '../../types';
 import { renderTextWithLinks } from '../../utils';
+import CodeEditor from '../CodeEditor';
 
 export default function StudioResultView() {
-  const { appearance } = useTheme();
   const { activeFile, isExecuting } = useActiveWorkspace();
   const [copied, setCopied] = useState(false);
   const [viewRawString, setViewRawString] = useState(false);
@@ -199,7 +198,7 @@ export default function StudioResultView() {
             </Tooltip>
           </Flex>
 
-          <Editor
+          <CodeEditor
             language={viewRawString ? "thingsdb" : "json"}
             path={
               viewRawString
@@ -207,7 +206,6 @@ export default function StudioResultView() {
                 : `.ticode-query-result-${sessionNonce}.json`
             }
             value={outputContent}
-            theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
             loading={null}
             options={{
               readOnly: true,

@@ -2,15 +2,12 @@ import { useMemo, useState } from 'react';
 import {
   Badge,
   Button,
-  Callout,
   DataList,
   Flex,
-  ScrollArea,
   Text,
 } from '@radix-ui/themes';
 import {
   CalendarIcon,
-  ExclamationTriangleIcon,
   LockClosedIcon,
   Pencil1Icon,
   ReloadIcon,
@@ -19,6 +16,8 @@ import {
 import type { Module } from '../../types';
 import { useActiveWorkspace } from '../../hooks';
 import CodeActionModal from '../CodeActionModal';
+import ModuleDataLensesItem from './ModuleDataLensesItem';
+import ModuleErrorBlock from './ModuleErrorBlock';
 
 interface ModuleGeneralTabProps {
   module: Module;
@@ -46,15 +45,8 @@ export default function ModuleGeneralTab({
   onRefreshModule,
 }: ModuleGeneralTabProps) {
   const { requireCommit, workspace } = useActiveWorkspace();
-
   const [actionModal, setActionModal] = useState<ActionModalState | null>(null);
 
-  const isMessageMultiLine = Boolean(module.status && module.status.includes('\n'));
-  const isConfErrorMultiLine = Boolean(module.confError && module.confError.includes('\n'));
-
-  // Resolve a specific node scope for restart_module():
-  // 1. Use currentScope if it already targets a specific node (e.g. "@node:0" or "@n:0")
-  // 2. Otherwise, if there is only a single node in the cluster, target "@node:<id>"
   const restartScope = useMemo<string | null>(() => {
     if (currentScope && SPECIFIC_NODE_SCOPE_RE.test(currentScope.trim())) {
       return currentScope.trim();
@@ -71,8 +63,9 @@ export default function ModuleGeneralTab({
     return null;
   }, [currentScope, nodes, workspace]);
 
+  const escapedName = module.name.replace(/'/g, "\\'");
+
   const openSetScopeModal = () => {
-    const escapedName = module.name.replace(/'/g, "\\'");
     const suggestedScope =
       module.scope ??
       (currentScope && currentScope.startsWith('//') ? currentScope : '//stuff');
@@ -92,7 +85,6 @@ export default function ModuleGeneralTab({
   };
 
   const openClearScopeModal = () => {
-    const escapedName = module.name.replace(/'/g, "\\'");
     setActionModal({
       title: `Unrestrict Module '${module.name}' Scope`,
       description: `Allow module '${module.name}' to be used in all scopes.`,
@@ -106,7 +98,6 @@ export default function ModuleGeneralTab({
   };
 
   const openRefreshModuleModal = () => {
-    const escapedName = module.name.replace(/'/g, "\\'");
     setActionModal({
       title: `Refresh Module '${module.name}'`,
       description: `Stop '${module.name}', check for updates, apply updates if needed, and start again.`,
@@ -121,7 +112,6 @@ export default function ModuleGeneralTab({
 
   const openRestartModuleModal = () => {
     if (!restartScope) return;
-    const escapedName = module.name.replace(/'/g, "\\'");
     setActionModal({
       title: `Restart Module '${module.name}'`,
       description: `Restart '${module.name}' on ${restartScope} and reset its node counters.`,
@@ -186,11 +176,7 @@ export default function ModuleGeneralTab({
         >
           <DataList.Item>
             <DataList.Label color="gray">Schema</DataList.Label>
-            <DataList.Value>
-              <Flex align="center" gap="2">
-                {module.schema || 1}
-              </Flex>
-            </DataList.Value>
+            <DataList.Value>{module.schema || 1}</DataList.Value>
           </DataList.Item>
 
           <DataList.Item>
@@ -257,14 +243,12 @@ export default function ModuleGeneralTab({
             </DataList.Value>
           </DataList.Item>
 
+          <ModuleDataLensesItem module={module} />
+
           {module.version && (
             <DataList.Item>
               <DataList.Label color="gray">Version</DataList.Label>
-              <DataList.Value>
-                <Flex align="center" gap="2">
-                  {module.version}
-                </Flex>
-              </DataList.Value>
+              <DataList.Value>{module.version}</DataList.Value>
             </DataList.Item>
           )}
 
@@ -288,103 +272,14 @@ export default function ModuleGeneralTab({
         </DataList.Root>
 
         {module.status !== 'running' && module.status !== 'installing module...' && (
-          <Flex
-            direction="column"
-            gap="1"
-            style={{
-              flexGrow: isMessageMultiLine ? 1 : 0,
-              flexShrink: 0,
-              minHeight: 0,
-            }}
-          >
-            <Text size="1" weight="bold" color="gray">
-              Module Error Status
-            </Text>
-
-            {isMessageMultiLine ? (
-              <ScrollArea
-                type="auto"
-                style={{
-                  flexGrow: 1,
-                  border: '1px solid var(--red-4)',
-                  backgroundColor: 'var(--red-1)',
-                  borderRadius: 'var(--radius-3)',
-                  padding: '10px',
-                }}
-              >
-                <Text
-                  size="1"
-                  style={{
-                    fontFamily: 'monospace',
-                    color: 'var(--red-11)',
-                    whiteSpace: 'pre-wrap',
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {module.status}
-                </Text>
-              </ScrollArea>
-            ) : (
-              <Callout.Root color="red" size="1">
-                <Callout.Icon>
-                  <ExclamationTriangleIcon />
-                </Callout.Icon>
-                <Callout.Text style={{ fontFamily: 'monospace' }}>{module.status}</Callout.Text>
-              </Callout.Root>
-            )}
-          </Flex>
+          <ModuleErrorBlock label="Module Error Status" message={module.status} />
         )}
 
         {module.confError !== undefined && (
-          <Flex
-            direction="column"
-            gap="1"
-            style={{
-              flexGrow: isConfErrorMultiLine ? 1 : 0,
-              flexShrink: 0,
-              minHeight: 0,
-            }}
-          >
-            <Text size="1" weight="bold" color="gray">
-              Configuration Error Message
-            </Text>
-
-            {isConfErrorMultiLine ? (
-              <ScrollArea
-                type="auto"
-                style={{
-                  flexGrow: 1,
-                  border: '1px solid var(--red-4)',
-                  backgroundColor: 'var(--red-1)',
-                  borderRadius: 'var(--radius-3)',
-                  padding: '10px',
-                }}
-              >
-                <Text
-                  size="1"
-                  style={{
-                    fontFamily: 'monospace',
-                    color: 'var(--red-11)',
-                    whiteSpace: 'pre-wrap',
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {module.confError}
-                </Text>
-              </ScrollArea>
-            ) : (
-              <Callout.Root color="red" size="1">
-                <Callout.Icon>
-                  <ExclamationTriangleIcon />
-                </Callout.Icon>
-                <Callout.Text style={{ fontFamily: 'monospace' }}>{module.confError}</Callout.Text>
-              </Callout.Root>
-            )}
-          </Flex>
+          <ModuleErrorBlock label="Configuration Error Message" message={module.confError} />
         )}
       </Flex>
 
-      {/* CODE ACTION MODAL */}
       {actionModal && (
         <CodeActionModal
           open={true}

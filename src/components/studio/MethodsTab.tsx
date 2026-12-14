@@ -11,10 +11,10 @@ import {
   Pencil1Icon,
   TrashIcon,
 } from '@radix-ui/react-icons';
-import Editor from '@monaco-editor/react';
-import { useActiveWorkspace, useTheme } from '../../hooks';
+import { useActiveWorkspace } from '../../hooks';
 import type { Method } from '../../types';
 import CodeActionModal from '../CodeActionModal';
+import CodeEditor from '../CodeEditor';
 
 interface MethodsTabProps {
   methods: Record<string, Method> | undefined;
@@ -55,7 +55,6 @@ export default function MethodsTab({
   scope,
   onRefresh,
 }: MethodsTabProps) {
-  const { appearance } = useTheme();
   const { requireCommit, workspace } = useActiveWorkspace();
 
   const [selectedMethodName, setSelectedMethodName] = useState<string | null>(null);
@@ -398,8 +397,7 @@ export default function MethodsTab({
                   overflow: 'hidden',
                 }}
               >
-                <Editor
-                  theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+                <CodeEditor
                   language="thingsdb"
                   path={`.ticode-${editorPathPrefix}-method-${selectedMethodName}.ti`}
                   value={activeMethod.definition}

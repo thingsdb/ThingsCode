@@ -464,17 +464,16 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 		case "FETCH_COPILOT_PROFILES":
 			_ = writeResponse(wsConn, &msg, currentSettings.FetchCopilotProfiles())
 		case "FETCH_COPILOT_PROFILE":
-			var ws Workspace
-			if err := json.Unmarshal(msg.Payload, &ws); err != nil {
+			var wsId WorkspaceID
+			if err := json.Unmarshal(msg.Payload, &wsId); err != nil {
 				_ = writeError(wsConn, &msg, err)
 				continue
 			}
-			if res, err := currentSettings.FetchCopilotProfile(ws.ID); err != nil {
+			if res, err := currentSettings.FetchCopilotProfile(wsId.ID); err != nil {
 				_ = writeError(wsConn, &msg, err)
 			} else {
 				_ = writeResponse(wsConn, &msg, res)
 			}
-
 		case "ADD_COPILOT_PROFILE":
 			var cp CopilotProfile
 			if err := json.Unmarshal(msg.Payload, &cp); err != nil {
@@ -486,7 +485,7 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 			} else {
 				_ = writeResponse(wsConn, &msg, res)
 			}
- 		case "UPDATE_COPILOT_PROFILE":
+		case "UPDATE_COPILOT_PROFILE":
 			var cp CopilotProfile
 			if err := json.Unmarshal(msg.Payload, &cp); err != nil {
 				_ = writeError(wsConn, &msg, err)
@@ -542,6 +541,40 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 			}
 			hits := copilot.GetDocIndex().SearchHits(req.Query, limit)
 			_ = writeResponse(wsConn, &msg, hits)
+		case "FETCH_LENS_GROUPS":
+			var wsId WorkspaceID
+			if err := json.Unmarshal(msg.Payload, &wsId); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.FetchLensGroups(wsId.ID); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+		case "SAVE_LENS_GROUP":
+			var saveLensGroup SaveLensGroup
+			if err := json.Unmarshal(msg.Payload, &saveLensGroup); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.SaveLensGroup(saveLensGroup.ID, &saveLensGroup.Group); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+		case "DELETE_LENS_GROUP":
+			var deleteLensGroup DeleteLensGroup
+			if err := json.Unmarshal(msg.Payload, &deleteLensGroup); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if err := currentSettings.DeleteLensGroup(deleteLensGroup.ID, deleteLensGroup.GroupID); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, nil)
+			}
+
 		default:
 			_ = writeError(wsConn, &msg, fmt.Errorf("unknown msg Type: %s", msg.Type))
 		}

@@ -11,8 +11,11 @@ import StudioResultView from './StudioResultView';
 import type { StudioTab } from '../../types';
 import StudioLogView from './StudioLogView';
 import StudioEventView from './StudioEventView';
+import DataLensView from './DataLensView';
+import { useActiveWorkspace } from '../../hooks';
 
 export default function StudioLayout() {
+  const { activeLensContext } = useActiveWorkspace();
   const editorPanelRef = useRef<PanelImperativeHandle>(null);
   const [consoleTab, setConsoleTab] = useState<StudioTab>('result');
   const [cachedEditorSize, setCachedEditorSize] = useState<number | null>(null);
@@ -93,52 +96,56 @@ export default function StudioLayout() {
           <Separator className="resize-handle" />
 
           <Panel id="workspace-center-panel" minSize={300}>
-            <Group
-              orientation="vertical"
-              defaultLayout={verticalLayout.defaultLayout}
-              onLayoutChanged={handleLayoutChange}
-            >
-              <Panel
-                id="editor-canvas-panel"
-                panelRef={editorPanelRef}
-                defaultSize={400}
-                collapsible={true}
+            {activeLensContext ? (
+              <DataLensView />
+            ) : (
+              <Group
+                orientation="vertical"
+                defaultLayout={verticalLayout.defaultLayout}
+                onLayoutChanged={handleLayoutChange}
               >
-                <StudioEditor
-                  onCreateFile={() => { setIsCreateOpen(true); }}
-                />
-              </Panel>
-
-              <Separator className="vertical-handle" style={{ width: '100%' }}>
-                <StudioConsoleHeader
-                  consoleTab={consoleTab}
-                  setConsoleTab={setConsoleTab}
-                  showExpandButton={showMaximizeButton}
-                  isMaximized={isConsoleMaximized}
-                  onToggleMaximize={handleToggleConsoleMaximize}
-                />
-              </Separator>
-
-              <Panel id="ouput-panel" defaultSize={200} minSize={10}>
-                <Box
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    backgroundColor: 'var(--gray-surface)',
-                    borderTop: '1px solid var(--gray-4)'
-                  }}
-                  p="0"
+                <Panel
+                  id="editor-canvas-panel"
+                  panelRef={editorPanelRef}
+                  defaultSize={400}
+                  collapsible={true}
                 >
-                  {consoleTab === 'result' ? (
-                    <StudioResultView />
-                  ) : consoleTab === 'events' ? (
-                    <StudioEventView />
-                  ) : (
-                    <StudioLogView />
-                  )}
-                </Box>
-              </Panel>
-            </Group>
+                  <StudioEditor
+                    onCreateFile={() => { setIsCreateOpen(true); }}
+                  />
+                </Panel>
+
+                <Separator className="vertical-handle" style={{ width: '100%' }}>
+                  <StudioConsoleHeader
+                    consoleTab={consoleTab}
+                    setConsoleTab={setConsoleTab}
+                    showExpandButton={showMaximizeButton}
+                    isMaximized={isConsoleMaximized}
+                    onToggleMaximize={handleToggleConsoleMaximize}
+                  />
+                </Separator>
+
+                <Panel id="ouput-panel" defaultSize={200} minSize={10}>
+                  <Box
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      backgroundColor: 'var(--gray-surface)',
+                      borderTop: '1px solid var(--gray-4)'
+                    }}
+                    p="0"
+                  >
+                    {consoleTab === 'result' ? (
+                      <StudioResultView />
+                    ) : consoleTab === 'events' ? (
+                      <StudioEventView />
+                    ) : (
+                      <StudioLogView />
+                    )}
+                  </Box>
+                </Panel>
+              </Group>
+            )}
           </Panel>
 
           <Separator className="resize-handle" />

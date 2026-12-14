@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Dialog, Flex, Button, Box, Text, Tooltip, IconButton } from '@radix-ui/themes';
-import Editor from '@monaco-editor/react';
 import { CopyIcon, CheckIcon } from '@radix-ui/react-icons';
-import { useTheme } from '../../hooks';
 import type { EmitEvent } from '../../types';
+import CodeEditor from '../CodeEditor';
 
 interface EventArgsModalProps {
   isOpen: boolean;
@@ -16,7 +15,6 @@ export default function EventArgsModal({
   onOpenChange,
   eventItem,
 }: EventArgsModalProps) {
-  const { appearance } = useTheme();
   const [copied, setCopied] = useState(false);
 
   const formattedJson = useMemo(() => {
@@ -95,8 +93,7 @@ export default function EventArgsModal({
             </Tooltip>
           </Flex>
 
-          <Editor
-            theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+          <CodeEditor
             language="json"
             value={formattedJson}
             path=".ticode-eventargs.json"
