@@ -77,10 +77,6 @@ export function formatCellValue(value: unknown): string {
   return String(value);
 }
 
-/**
- * Returns true when the inspect query is a trivial passthrough of `idField`
- * (e.g., `id`, `id;`, `return id`, `return id;`), allowing us to skip `EXEC_CODE`.
- */
 export function isPassthroughIdQuery(query: string, idField: string): boolean {
   const escapedId = idField.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const pattern = new RegExp(`^(?:return\\s+)?${escapedId}\\s*;*$`);
