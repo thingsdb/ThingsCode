@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Flex, Button, Box, Text, Callout } from '@radix-ui/themes';
-import Editor from '@monaco-editor/react';
 import { ExclamationTriangleIcon, Pencil1Icon } from '@radix-ui/react-icons';
-import { useTheme, useActiveWorkspace } from '../../hooks';
+import { useActiveWorkspace } from '../../hooks';
 import type { Procedure } from '../../types';
 import CodeActionModal from '../CodeActionModal';
+import CodeEditor from '../CodeEditor';
 
 interface ProcedureDefinitionTabProps {
   scope: string;
@@ -36,7 +36,6 @@ export default function ProcedureDefinitionTab({
   procedure,
   onRefreshProcedure,
 }: ProcedureDefinitionTabProps) {
-  const { appearance } = useTheme();
   const { requireCommit, workspace } = useActiveWorkspace();
   const [isEditOpen, setIsEditOpen] = useState(false);
 
@@ -91,8 +90,7 @@ export default function ProcedureDefinitionTab({
             overflow: 'hidden',
           }}
         >
-          <Editor
-            theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+          <CodeEditor
             language="thingsdb"
             path=".ticode-procedure-code.ti"
             value={procedure.definition}

@@ -16,10 +16,10 @@ import {
   InfoCircledIcon,
   Pencil1Icon,
 } from '@radix-ui/react-icons';
-import { Editor } from '@monaco-editor/react';
 import type { ConfHint } from '../../types';
-import { useActiveWorkspace, useTheme } from '../../hooks';
+import { useActiveWorkspace } from '../../hooks';
 import CodeActionModal from '../CodeActionModal';
+import CodeEditor from '../CodeEditor';
 
 interface ModuleConfTabProps {
   moduleName: string;
@@ -140,7 +140,6 @@ export default function ModuleConfTab({
   confError,
   onRefreshModule,
 }: ModuleConfTabProps) {
-  const { appearance } = useTheme();
   const { workspace } = useActiveWorkspace();
 
   const [viewMode, setViewMode] = useState<'hints' | 'raw'>('hints');
@@ -212,8 +211,7 @@ export default function ModuleConfTab({
           overflow: 'hidden',
         }}
       >
-        <Editor
-          theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+        <CodeEditor
           language="thingsdb"
           path=".ticode-module-conf.ti"
           value={rawJson}

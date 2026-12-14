@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Dialog, Flex, Button, Box, Code } from '@radix-ui/themes';
-import Editor from '@monaco-editor/react';
-import { useTheme } from '../../hooks';
+import CodeEditor from '../CodeEditor';
 
 interface QueryVarsDialogProps {
   onOpenChange: (open: boolean) => void;
@@ -14,7 +13,6 @@ export default function QueryVarsDialog({
   configJson,
   onSave,
 }: QueryVarsDialogProps) {
-  const { appearance } = useTheme();
   const [localJson, setLocalJson] = useState(configJson);
   const [isValid, setIsValid] = useState(true);
 
@@ -55,12 +53,11 @@ export default function QueryVarsDialog({
             overflow: 'hidden',
           }}
         >
-          <Editor
+          <CodeEditor
             language="json"
             path=".ticode-execution-arguments.json"
             value={localJson}
             onChange={handleEditorChange}
-            theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
             options={{
               fontSize: 12,
               fontFamily: 'monospace',

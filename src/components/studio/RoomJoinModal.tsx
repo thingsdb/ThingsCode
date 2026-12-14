@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog, Flex, Button, Box, Text, TextField, Callout, Badge } from '@radix-ui/themes';
-import Editor from '@monaco-editor/react';
 import { InfoCircledIcon, ExclamationTriangleIcon } from '@radix-ui/react-icons';
-import { useTheme } from '../../hooks';
 import type { Room } from '../../types';
+import CodeEditor from '../CodeEditor';
 
 interface RoomJoinModalProps {
   isOpen: boolean;
@@ -22,7 +21,6 @@ export default function RoomJoinModal({
   room,
   onJoin,
 }: RoomJoinModalProps) {
-  const { appearance } = useTheme();
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -199,12 +197,11 @@ export default function RoomJoinModal({
                   opacity: mode === 'view' ? 0.75 : 1 // dimmed when read-only
                 }}
               >
-                <Editor
+                <CodeEditor
                   language="thingsdb"
                   path=".ticode-room-join-code.ti"
                   value={code}
                   onChange={handleEditorChange}
-                  theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
                   options={{
                     readOnly: mode === 'view',
                     domReadOnly: mode === 'view',

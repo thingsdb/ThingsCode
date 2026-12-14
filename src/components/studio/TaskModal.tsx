@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Dialog, Flex, Text, Badge, Box, Button, Spinner, Callout } from '@radix-ui/themes';
 import { ExclamationTriangleIcon, CalendarIcon, PersonIcon } from '@radix-ui/react-icons';
-import Editor from '@monaco-editor/react';
-import { useTheme, useWebSocket, useActiveWorkspaceId } from '../../hooks';
+import { useWebSocket, useActiveWorkspaceId } from '../../hooks';
 import { errStr, renderTextWithLinks } from '../../utils';
+import CodeEditor from '../CodeEditor';
 
 interface TaskDetail {
   id: number;
@@ -22,7 +22,6 @@ interface TaskModalProps {
 export default function TaskModal({ taskId, scope, onClose }: TaskModalProps) {
   const { emit } = useWebSocket();
   const activeId = useActiveWorkspaceId();
-  const { appearance } = useTheme();
 
   const [task, setTask] = useState<TaskDetail | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -136,11 +135,10 @@ export default function TaskModal({ taskId, scope, onClose }: TaskModalProps) {
                   opacity: 0.75,  // dimmed when read-only
                 }}
               >
-                <Editor
+                <CodeEditor
                   language="thingsdb"
                   path=".ticode-task-code.ti"
                   value={task.closure}
-                  theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
                   options={{
                     readOnly: true,
                     domReadOnly: true,

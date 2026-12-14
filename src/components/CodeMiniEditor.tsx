@@ -1,6 +1,5 @@
 import { Box } from '@radix-ui/themes';
-import Editor from '@monaco-editor/react';
-import { useTheme } from '../hooks';
+import CodeEditor from './CodeEditor';
 
 export interface CodeMiniEditorProps {
   path: string;
@@ -19,8 +18,6 @@ export default function CodeMiniEditor({
   height = '90px',
   readOnly = false,
 }: CodeMiniEditorProps) {
-  const { appearance } = useTheme();
-
   return (
     <Box
       style={{
@@ -32,27 +29,18 @@ export default function CodeMiniEditor({
         overflow: 'hidden',
       }}
     >
-      <Editor
-        height="100%"
-        width="100%"
-        theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
-        language={language}
+      <CodeEditor
         path={path}
+        language={language}
         value={value}
-        onChange={(val) => onChange?.(val ?? '')}
+        onChange={onChange}
         options={{
           readOnly,
-          fontSize: 12,
-          fontFamily: 'monospace',
-          minimap: { enabled: false },
-          automaticLayout: true,
           lineNumbers: 'off',
           lineNumbersMinChars: 2,
           glyphMargin: false,
           folding: language === 'json',
-          scrollBeyondLastLine: false,
           scrollbar: { vertical: 'auto', horizontal: 'auto' },
-          tabSize: language === 'json' ? 2 : 4,
           padding: { top: 4, bottom: 4 },
         }}
       />

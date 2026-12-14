@@ -9,7 +9,6 @@ import {
   Badge,
   Switch,
 } from '@radix-ui/themes';
-import Editor from '@monaco-editor/react';
 import {
   InfoCircledIcon,
   ExclamationTriangleIcon,
@@ -17,10 +16,10 @@ import {
   CodeIcon,
   CheckCircledIcon,
 } from '@radix-ui/react-icons';
-import { useTheme, useWebSocket, useActiveWorkspaceId } from '../hooks';
+import { useWebSocket, useActiveWorkspaceId } from '../hooks';
 import type { Result, WorkspaceType } from '../types';
 import { errStr, renderTextWithLinks } from '../utils';
-
+import CodeEditor from './CodeEditor';
 
 export interface CodeActionModalProps {
   /** Controlled open state (optional if parent mounts conditionally) */
@@ -56,7 +55,6 @@ export default function CodeActionModal({
   environment = 'development',
   onSuccess,
 }: CodeActionModalProps) {
-  const { appearance } = useTheme();
   const { emit } = useWebSocket();
   const activeId = useActiveWorkspaceId();
 
@@ -141,10 +139,12 @@ export default function CodeActionModal({
         style={{
           width: '60vw',
           maxWidth: '960px',
+          maxHeight: '90vh',
           padding: '16px',
           display: 'flex',
           flexDirection: 'column',
           gap: '12px',
+          overflow: 'hidden',
         }}
       >
         {/* HEADER */}
@@ -197,9 +197,16 @@ export default function CodeActionModal({
         {/* CODE EDITOR */}
         <Flex direction="column" gap="1" flexShrink="0">
           <Flex justify="between" align="center">
-            <Text size="1" weight="bold" color="gray">
-              ThingsDB Query
-            </Text>
+            <Flex align="center" gap="2">
+              <Text size="1" weight="bold" color="gray">
+                ThingsDB Query
+              </Text>
+              {vars && (
+                <Badge color="gray" variant="soft" size="1" style={{ fontFamily: 'monospace' }}>
+                  vars: {vars}
+                </Badge>
+              )}
+            </Flex>
             {requireCommit && (
               <Badge color="amber" variant="outline" size="1">
                 Commit history enabled
@@ -209,14 +216,13 @@ export default function CodeActionModal({
 
           <Box
             style={{
-              height: '200px',
+              height: '320px',
               border: '1px solid var(--gray-5)',
               borderRadius: 'var(--radius-3)',
               overflow: 'hidden',
             }}
           >
-            <Editor
-              theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+            <CodeEditor
               language="thingsdb"
               path=".ticode-code-action.ti"
               value={code}
@@ -227,8 +233,10 @@ export default function CodeActionModal({
                 minimap: { enabled: false },
                 automaticLayout: true,
                 lineNumbers: 'on',
-                scrollbar: { vertical: 'visible', horizontal: 'visible' },
+                scrollBeyondLastLine: false,
+                scrollbar: { vertical: 'auto', horizontal: 'auto' },
                 tabSize: 4,
+                padding: { top: 6, bottom: 6 },
               }}
             />
           </Box>
@@ -253,7 +261,16 @@ export default function CodeActionModal({
             </Button>
 
             {requiresConfirmation && (
-              <Text as="label" size="2" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+              <Text
+                as="label"
+                size="2"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  cursor: 'pointer',
+                }}
+              >
                 <Switch
                   size="1"
                   color="orange"
@@ -268,9 +285,9 @@ export default function CodeActionModal({
           </Flex>
         </Flex>
 
-        {/* RESULT SPACE */}
-        <Flex direction="column" style={{ height: '180px', minHeight: 0 }}>
-          <Text size="1" weight="bold" color="gray" mb="1">
+        {/* RESULT SPACE (Compact fixed height) */}
+        <Flex direction="column" style={{ height: '110px', minHeight: 0, flexShrink: 0 }}>
+          <Text size="1" weight="bold" color="gray" mb="1" style={{ flexShrink: 0 }}>
             Result
           </Text>
 
@@ -302,7 +319,7 @@ export default function CodeActionModal({
             )}
 
             {executionResult && (
-              <Flex direction="column" gap="2" style={{ height: '100%', minHeight: 0 }}>
+              <Flex direction="column" gap="2" style={{ height: '100%', minHeight: 0, overflowY: 'auto' }}>
                 {executionResult.error && (
                   <Callout.Root color="red" size="1" style={{ flexShrink: 0 }}>
                     <Callout.Icon>
@@ -337,9 +354,9 @@ export default function CodeActionModal({
                         </Callout.Text>
                       </Callout.Root>
                     ) : (
-                      <Box style={{ flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
-                        <Editor
-                          theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+                      <Box style={{ flexGrow: 1, minHeight: '56px', overflow: 'hidden' }}>
+                        <CodeEditor
+                          height="100%"
                           language="json"
                           path=".ticode-code-action-result.json"
                           value={JSON.stringify(executionResult.data, null, 2)}
@@ -351,7 +368,8 @@ export default function CodeActionModal({
                             minimap: { enabled: false },
                             automaticLayout: true,
                             lineNumbers: 'off',
-                            scrollbar: { vertical: 'visible', horizontal: 'visible' },
+                            scrollBeyondLastLine: false,
+                            scrollbar: { vertical: 'auto', horizontal: 'auto' },
                             tabSize: 2,
                           }}
                         />

@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Dialog, Flex, Button, Box, Text, Callout, Badge, Tabs } from '@radix-ui/themes';
-import Editor from '@monaco-editor/react';
 import { InfoCircledIcon, ExclamationTriangleIcon, LightningBoltIcon, EyeOpenIcon, PlayIcon } from '@radix-ui/react-icons';
-import { useTheme, useWebSocket, useActiveWorkspaceId } from '../../hooks';
+import { useWebSocket, useActiveWorkspaceId } from '../../hooks';
 import type { Procedure, Result } from '../../types';
 import { parse } from 'lossless-json';
 import { errStr, renderTextWithLinks } from '../../utils';
 import ProcedureDefinitionTab from './ProcedureDefinitionTab';
+import CodeEditor from '../CodeEditor';
 
 interface ProcedureModalProps {
   onClose: (open: boolean) => void;
@@ -21,7 +21,6 @@ export default function ProcedureModal({
   procedure,
   onRefreshProcedure,
 }: ProcedureModalProps) {
-  const { appearance } = useTheme();
   const { emit } = useWebSocket();
   const activeId = useActiveWorkspaceId();
 
@@ -176,8 +175,7 @@ export default function ProcedureModal({
                 </Flex>
 
                 <Box style={{ height: '140px', border: '1px solid var(--gray-5)', borderRadius: 'var(--radius-3)', overflow: 'hidden' }}>
-                  <Editor
-                    theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+                  <CodeEditor
                     language="json"
                     path=".ticode-procedure-args.json"
                     value={jsonArgs}
@@ -271,8 +269,7 @@ export default function ProcedureModal({
                           minHeight: 0,
                           overflow: 'hidden'
                         }}>
-                          <Editor
-                            theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+                          <CodeEditor
                             language="json"
                             path=".ticode-procedure-result.json"
                             value={JSON.stringify(executionResult.data, null, 2)}

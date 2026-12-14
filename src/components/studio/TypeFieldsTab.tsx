@@ -25,11 +25,11 @@ import {
   LinkBreak2Icon,
   LockOpen1Icon,
 } from '@radix-ui/react-icons';
-import Editor from '@monaco-editor/react';
 import { determineCardinality } from '../../utils';
-import { useActiveWorkspace, useTheme } from '../../hooks';
+import { useActiveWorkspace } from '../../hooks';
 import type { Type, Relation, Definition } from '../../types';
 import CodeActionModal from '../CodeActionModal';
+import CodeEditor from '../CodeEditor';
 
 interface TypeFieldsTabProps {
   tp: Type;
@@ -68,7 +68,6 @@ export default function TypeFieldsTab({
   onNavigateToType,
   onRefreshType,
 }: TypeFieldsTabProps) {
-  const { appearance } = useTheme();
   const { requireCommit, workspace } = useActiveWorkspace();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -609,8 +608,7 @@ export default function TypeFieldsTab({
                               overflow: 'hidden',
                             }}
                           >
-                            <Editor
-                              theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
+                            <CodeEditor
                               language="json"
                               path={`.ticode-complex-field-def-${tp.name}-${name}.json`}
                               value={JSON.stringify(definition, null, 2)}
