@@ -247,6 +247,10 @@ export interface Module {
   githubRef?: string;  // GitHub reference (if GH module) e.g., default or tag
   githubRepo?: string;  // GitHub repository (if GH module)
   githubWithToken?: boolean;  // GitHub token auth used (or not) (if GH module)
+  ticode?: {
+    dataLenses?: Record<string, unknown>;
+    [key: string]: unknown;
+  };
 }
 
 export interface Scope {

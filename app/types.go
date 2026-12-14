@@ -424,6 +424,7 @@ type Module struct {
 	GithubRef       string              `msgpack:"github_ref,omitempty" json:"githubRef,omitempty"`
 	GithubRepo      string              `msgpack:"github_repo,omitempty" json:"githubRepo,omitempty"`
 	GithubWithToken *bool               `msgpack:"github_with_token,omitempty" json:"githubWithToken,omitempty"`
+	TiCode          map[string]any      `msgpack:"ticode,omitempty" json:"ticode,omitempty"`
 }
 
 type Scope struct {

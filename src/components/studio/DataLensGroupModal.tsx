@@ -39,6 +39,7 @@ export interface DataLensGroupModalProps {
   onOpenChange: (open: boolean) => void;
   initialGroup?: DataLensGroup | null;
   initialMode?: 'create' | 'import';
+  isNew?: boolean;
 }
 
 function sanitizeLens(lens: DataLensDefinition): DataLensDefinition {
@@ -101,6 +102,7 @@ export default function DataLensGroupModal({
   onOpenChange,
   initialGroup = null,
   initialMode = 'create',
+  isNew = false,
 }: DataLensGroupModalProps) {
   const { scopes, activeScope, saveLensGroup } = useActiveWorkspace();
 
@@ -244,7 +246,7 @@ export default function DataLensGroupModal({
       >
         {/* Pinned Header */}
         <Dialog.Title>
-          {initialGroup
+          {initialGroup && !isNew
             ? `Edit Data Lens Group: ${initialGroup.name}`
             : initialMode === 'import'
               ? 'Import Data Lens Group'
@@ -412,7 +414,7 @@ export default function DataLensGroupModal({
             </Button>
           </Dialog.Close>
           <Button color="iris" onClick={() => void handleSave()} disabled={isSaving}>
-            {isSaving ? 'Saving...' : initialGroup ? 'Save Changes' : 'Create Group'}
+            {isSaving ? 'Saving...' : initialGroup && !isNew ? 'Save Changes' : 'Create Group'}
           </Button>
         </Flex>
       </Dialog.Content>
