@@ -22,6 +22,7 @@ import {
   LayersIcon,
   CopyIcon,
   CheckIcon,
+  UpdateIcon,
 } from '@radix-ui/react-icons';
 import { useActiveWorkspace } from '../../hooks';
 import { ConfirmDialog } from '..';
@@ -40,9 +41,11 @@ export default function DataLensesPanel({ defaultExpanded = true }: DataLensesPa
     activeLensId,
     selectDataLens,
     deleteLensGroup,
+    refreshLensGroups,
   } = useActiveWorkspace();
 
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [groupToDelete, setGroupToDelete] = useState<DataLensGroup | null>(null);
 
@@ -51,6 +54,16 @@ export default function DataLensesPanel({ defaultExpanded = true }: DataLensesPa
   const [editingGroup, setEditingGroup] = useState<DataLensGroup | null>(null);
   const [exportingGroup, setExportingGroup] = useState<DataLensGroup | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const handleRefresh = async () => {
+    if (isRefreshing || loading) return;
+    setIsRefreshing(true);
+    try {
+      await refreshLensGroups();
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   const toggleGroup = (groupId: string) => {
     setCollapsedGroups((prev) => ({
@@ -128,6 +141,22 @@ export default function DataLensesPanel({ defaultExpanded = true }: DataLensesPa
           </Flex>
 
           <Flex gap="1" onClick={(e) => e.stopPropagation()}>
+            <Tooltip content="Refresh data lenses">
+              <IconButton
+                size="1"
+                variant="soft"
+                color="gray"
+                disabled={loading || isRefreshing}
+                onClick={() => void handleRefresh()}
+                className="cursor-pointer"
+              >
+                <UpdateIcon
+                  width="12"
+                  height="12"
+                  className={isRefreshing ? 'animate-spin' : ''}
+                />
+              </IconButton>
+            </Tooltip>
             <Tooltip content="Import lens group JSON">
               <IconButton
                 size="1"

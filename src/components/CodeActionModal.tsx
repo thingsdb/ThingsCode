@@ -34,7 +34,7 @@ export interface CodeActionModalProps {
   /** Initial ThingsDB code snippet (without commit header; added automatically if requireCommit is true) */
   initialCode: string;
   /** Optional query vars (JSON string) */
-  vars?: string | null;
+  vars?: Record<string, unknown> | null;
   /** Whether commit history is enabled on the target scope */
   requireCommit?: boolean;
   /** Current workspace environment; 'stg' and 'prod' require explicit confirmation */
@@ -78,6 +78,10 @@ export default function CodeActionModal({
   const [prevInitKey, setPrevInitKey] = useState<string>(
     `${scope}\0${initialEditorValue}`
   );
+
+  const varsParsed = useMemo(() => {
+    return vars ? JSON.stringify(vars) : undefined;
+  }, [vars]);
 
   const currentInitKey = `${scope}\0${initialEditorValue}`;
   if (currentInitKey !== prevInitKey) {
@@ -203,7 +207,7 @@ export default function CodeActionModal({
               </Text>
               {vars && (
                 <Badge color="gray" variant="soft" size="1" style={{ fontFamily: 'monospace' }}>
-                  vars: {vars}
+                  vars: {varsParsed}
                 </Badge>
               )}
             </Flex>

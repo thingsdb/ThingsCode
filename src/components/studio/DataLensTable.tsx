@@ -214,10 +214,6 @@ export default function DataLensTable({
     });
   };
 
-  const varsParsed = useMemo(() => {
-    return pendingAction?.vars ? JSON.stringify(pendingAction.vars) : undefined;
-  }, [pendingAction]);
-
   // Derive columns from `rows` so column headers don't flicker or vanish while filtering
   const columns = useMemo(() => extractTableColumns(rows, idField), [rows, idField]);
   const totalColSpan =
@@ -531,7 +527,7 @@ export default function DataLensTable({
           title={pendingAction.title}
           description={pendingAction.description}
           initialCode={pendingAction.initialCode}
-          vars={varsParsed}
+          vars={pendingAction?.vars}
           onSuccess={() => {
             setPendingAction(null);
             void handleRefresh();
