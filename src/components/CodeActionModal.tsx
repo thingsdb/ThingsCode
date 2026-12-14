@@ -34,6 +34,8 @@ export interface CodeActionModalProps {
   scope: string;
   /** Initial ThingsDB code snippet (without commit header; added automatically if requireCommit is true) */
   initialCode: string;
+  /** Optional query vars (JSON string) */
+  vars?: string | null;
   /** Whether commit history is enabled on the target scope */
   requireCommit?: boolean;
   /** Current workspace environment; 'stg' and 'prod' require explicit confirmation */
@@ -49,6 +51,7 @@ export default function CodeActionModal({
   description,
   scope,
   initialCode,
+  vars = null,
   requireCommit = false,
   environment = 'development',
   onSuccess,
@@ -104,6 +107,7 @@ export default function CodeActionModal({
           id: activeId,
           scope,
           code,
+          vars,
         },
         true
       );

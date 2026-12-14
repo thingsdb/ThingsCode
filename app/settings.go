@@ -1317,6 +1317,7 @@ func (s *Settings) CleanTask(threshold time.Duration) {
 func (s *Settings) AddCopilotProfile(cp *CopilotProfile) (*CopilotProfile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
 	cp.GenerateID()
 	s.Copilot.Profiles = append(s.Copilot.Profiles, *cp)
 
@@ -1336,6 +1337,9 @@ func (s *Settings) UpdateCopilotProfile(cp *CopilotProfile) (*CopilotProfile, er
 		return nil, err
 	}
 
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	if cp.Timeout <= 0 {
 		cp.Timeout = 60
 	}
@@ -1346,11 +1350,70 @@ func (s *Settings) UpdateCopilotProfile(cp *CopilotProfile) (*CopilotProfile, er
 	p.Name = cp.Name
 	p.Timeout = cp.Timeout
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
 	if err := s.Save(); err != nil {
 		return nil, fmt.Errorf("failed to commit copilot profile updates to disk: %w", err)
 	}
 	return cp, nil
+}
+
+func (s *Settings) FetchLensGroups(id string) ([]DataLensGroup, error) {
+	w, err := s.getWorkspace(id)
+	if err != nil {
+		return nil, err
+	}
+	if w.LensGroups == nil {
+		return []DataLensGroup{}, nil
+	}
+	return w.LensGroups, nil
+}
+
+func (s *Settings) SaveLensGroup(id string, group *DataLensGroup) (*DataLensGroup, error) {
+	w, err := s.getWorkspace(id)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if w.LensGroups == nil {
+		w.LensGroups = []DataLensGroup{
+			*group,
+		}
+	} else {
+		found := false
+		for i := range w.LensGroups {
+			if w.LensGroups[i].ID == group.ID {
+				w.LensGroups[i].Lenses = group.Lenses
+				w.LensGroups[i].Name = group.Name
+				w.LensGroups[i].Scope = group.Scope
+				found = true
+				break
+			}
+		}
+		if !found {
+			w.LensGroups = append(w.LensGroups, *group)
+		}
+	}
+
+	if err := s.Save(); err != nil {
+		return nil, fmt.Errorf("failed to commit lens group to disk: %w", err)
+	}
+	return group, nil
+}
+
+func (s *Settings) DeleteLensGroup(id string, groupId string) error {
+	w, err := s.getWorkspace(id)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for idx, lensGroup := range w.LensGroups {
+		if lensGroup.ID == groupId {
+			w.LensGroups = slices.Delete(w.LensGroups, idx, idx+1)
+			break
+		}
+	}
+	return s.Save()
 }

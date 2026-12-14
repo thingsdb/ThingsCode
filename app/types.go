@@ -120,20 +120,21 @@ type Room struct {
 }
 
 type Workspace struct {
-	ID             string    `json:"id"`
-	Name           string    `json:"name"`
-	Host           string    `json:"host"`
-	Port           int       `json:"port"`
-	AuthType       AuthType  `json:"authType"`
-	Username       string    `json:"username,omitempty"`
-	Password       string    `json:"password,omitempty"`
-	Token          string    `json:"token,omitempty"`
-	SSL            bool      `json:"ssl"`
-	Workfolder     string    `json:"workfolder"`
-	LastAccess     time.Time `json:"lastAcces"`
-	IsTmp          bool      `json:"isTmp"`
-	IsQuickConnect bool      `json:"isQuickConnect"`
-	Type           string    `json:"type,omitempty"`
+	ID             string          `json:"id"`
+	Name           string          `json:"name"`
+	Host           string          `json:"host"`
+	Port           int             `json:"port"`
+	AuthType       AuthType        `json:"authType"`
+	Username       string          `json:"username,omitempty"`
+	Password       string          `json:"password,omitempty"`
+	Token          string          `json:"token,omitempty"`
+	SSL            bool            `json:"ssl"`
+	Workfolder     string          `json:"workfolder"`
+	LastAccess     time.Time       `json:"lastAcces"`
+	IsTmp          bool            `json:"isTmp"`
+	IsQuickConnect bool            `json:"isQuickConnect"`
+	Type           string          `json:"type,omitempty"`
+	LensGroups     []DataLensGroup `json:"lensGroups,omitempty"`
 
 	// Room & FileScopes only for local JSON, webserver by own request
 	FileScopes       map[string]string `json:"fileScopes"`
@@ -455,4 +456,43 @@ type CopilotAnswer struct {
 type CopilotSearchDocs struct {
 	Query string `json:"query"`
 	Limit int    `json:"limit"`
+}
+
+type DataLensCodeAction struct {
+	Label       *string `json:"label,omitempty"`
+	Title       *string `json:"title,omitempty"`
+	Description *string `json:"description,omitempty"`
+	InitialCode string  `json:"initialCode"`
+}
+
+type DataLensActions struct {
+	Create DataLensCodeAction `json:"create,omitempty"`
+	Delete DataLensCodeAction `json:"delete,omitempty"`
+}
+
+type DataLensDefinition struct {
+	ID       string               `json:"id"`
+	Name     string               `json:"name"`
+	Query    string               `json:"query"`
+	Actions  DataLensActions      `json:"actions,omitempty"`
+	IdField  *string              `json:"idField,omitempty"`
+	Inspect  *string              `json:"inspect,omitempty"`
+	Children []DataLensDefinition `json:"children,omitempty"`
+}
+
+type DataLensGroup struct {
+	ID     string               `json:"id"`
+	Name   string               `json:"name"`
+	Scope  string               `json:"scope"`
+	Lenses []DataLensDefinition `json:"lenses,omitempty"`
+}
+
+type SaveLensGroup struct {
+	ID    string        `json:"id"` // Workspace ID
+	Group DataLensGroup `json:"group"`
+}
+
+type DeleteLensGroup struct {
+	ID      string `json:"id"` // Workspace ID
+	GroupID string `json:"groupId"`
 }

@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 import { type CopilotProfile, type ProjectFile, type Room, type Scope, type Workspace } from '../types';
-
+import { type DataLensGroup, type DataLensDefinition } from '../types';
 
 interface ActiveWorkspaceContextType {
   workspace: Workspace;
@@ -9,6 +9,12 @@ interface ActiveWorkspaceContextType {
   activeFilename: string | null;
   activeContent: string | null;
   activeFile: ProjectFile | null;  // derived from activeFilename
+  lensGroups: DataLensGroup[];
+  activeLensId: string | null;
+  activeLensContext: {
+    group: DataLensGroup;
+    lens: DataLensDefinition;
+  } | null;
   copilotProfile: CopilotProfile | null;
   scopes: Scope[];
   activeScope: string | null;
@@ -19,6 +25,7 @@ interface ActiveWorkspaceContextType {
   setActiveScopeState: (scope: string) => void;
   setActiveContent: (content: string) => void;
   setActiveFile: (filename: string) => void;
+  selectDataLens: (lensId: string) => void;
   setCopilotProfile: (profile: CopilotProfile | null) => void;
   createFile: (filename: string) => Promise<void>;
   renameFile: (filename: string, newFilename: string) => Promise<void>;
@@ -26,6 +33,9 @@ interface ActiveWorkspaceContextType {
   storeFileContent: (filename: string, newContent: string) => Promise<void>;
   updateQueryVars: (filename: string, newQueryVars: string) => Promise<void>;
   execCode: (filename: string, scope: string, code: string, queryVars: string | null) => Promise<void>;
+  saveLensGroup: (group: DataLensGroup) => Promise<void>;
+  deleteLensGroup: (groupId: string) => Promise<void>;
+  refreshLensGroups: () => Promise<void>;
   refreshFiles: () => Promise<void>;
   refreshScopes: () => Promise<void>;
   refreshRooms: () => Promise<void>;

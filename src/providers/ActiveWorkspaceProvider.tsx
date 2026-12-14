@@ -2,7 +2,14 @@ import React, { useState, useEffect, useContext, useRef, useMemo } from 'react';
 import { useActiveWorkspaceId, useWebSocket, useEvent, useError } from '../hooks';
 import WorkspaceNotFound from '../components/WorkspaceNotFound';
 import { ActiveWorkspaceContext, WorkspaceContext } from '../context';
-import { type CopilotProfile, type ProjectFile, type Result, type Room, type Scope } from '../types';
+import {
+  type CopilotProfile,
+  type DataLensGroup,
+  type ProjectFile,
+  type Result,
+  type Room,
+  type Scope,
+} from '../types';
 import { errStr } from '../utils';
 import { parse } from 'lossless-json';
 
@@ -16,7 +23,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   const { setErrorMessage } = useError();
   const context = useContext(WorkspaceContext);
   if (!context) {
-    throw new Error("ActiveWorkspaceProvider must be wrapped within a valid WorkspaceProvider element!");
+    throw new Error('ActiveWorkspaceProvider must be wrapped within a valid WorkspaceProvider element!');
   }
   const { workspaces } = context;
   const { status, emit } = useWebSocket();
@@ -27,6 +34,8 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   const [files, setFiles] = useState<ProjectFile[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [activeFilename, setActiveFilename] = useState<string | null>(null);
+  const [lensGroups, setLensGroups] = useState<DataLensGroup[]>([]);
+  const [activeLensId, setActiveLensId] = useState<string | null>(null);
   const [copilotProfile, setCopilotProfile] = useState<CopilotProfile | null>(null);
   const [activeContent, setActiveContent] = useState<string | null>(null);
   const [scopes, setScopes] = useState<Scope[]>([]);
@@ -54,19 +63,23 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     if (
       !currentWorkspace ||
       status !== 'connected' ||
-      activeFetchRef.current === currentWorkspace.id) return;
+      activeFetchRef.current === currentWorkspace.id
+    ) {
+      return;
+    }
 
     activeFetchRef.current = currentWorkspace.id;
 
     const loadWorkspaceData = async () => {
       let isFailed = false;
       try {
-        const [_files, _scopes, _fileScopes, _rooms, _copilotProfile] = await Promise.all([
+        const [_files, _scopes, _fileScopes, _rooms, _copilotProfile, _lensGroups] = await Promise.all([
           emit<ProjectFile[]>('FETCH_FILES', currentWorkspace),
           emit<Scope[]>('FETCH_SCOPES', currentWorkspace),
           emit<Record<string, string>>('FETCH_FILE_SCOPES', currentWorkspace),
           emit<Room[]>('FETCH_ROOMS', currentWorkspace),
           emit<CopilotProfile>('FETCH_COPILOT_PROFILE', currentWorkspace),
+          emit<DataLensGroup[]>('FETCH_LENS_GROUPS', currentWorkspace),
         ]);
 
         if (activeFetchRef.current !== currentWorkspace.id) return;
@@ -76,16 +89,30 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         setFileScopes(_fileScopes);
         setRooms(_rooms);
         setCopilotProfile(_copilotProfile);
+        setLensGroups(_lensGroups);
 
-        if (_files.length > 0) {
-          const savedSelectedFile = localStorage.getItem('ticode-selected-file');
+        const savedSelectedLensId = localStorage.getItem(`ticode-selected-lens-${currentWorkspace.id}`);
+        const hasSavedLens =
+          savedSelectedLensId !== null &&
+          _lensGroups.some((g) => g.lenses.some((l) => l.id === savedSelectedLensId));
+
+        if (hasSavedLens) {
+          setActiveLensId(savedSelectedLensId);
+          setActiveFilename(null);
+          if (_scopes.length > 0) {
+            setActiveScope(_scopes[0].name);
+            setRequireCommit(_scopes[0].requireCommit);
+          }
+        } else if (_files.length > 0) {
+          const savedSelectedFile = localStorage.getItem(`ticode-selected-file-${currentWorkspace.id}`);
           const selectedFile = _files.find((file) => file.filename === savedSelectedFile) ?? _files[0];
           const fileToSet = selectedFile.filename;
           setActiveFilename(fileToSet);
-          // Here we do take it from the current Workspace
+          setActiveLensId(null);
+
           const lastSelectedScope = _fileScopes[fileToSet];
           if (lastSelectedScope) {
-            const scope = _scopes.find(s => s.name === lastSelectedScope);
+            const scope = _scopes.find((s) => s.name === lastSelectedScope);
             if (scope) {
               setActiveScope(scope.name);
               setRequireCommit(scope.requireCommit);
@@ -99,9 +126,9 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
           setRequireCommit(_scopes[0].requireCommit);
         }
       } catch (err: unknown) {
-        console.error("Workspace initialization aborted:", err);
+        console.error('Workspace initialization aborted:', err);
         if (activeFetchRef.current === currentWorkspace.id) {
-          const message = errStr(err, "Failed to load workspace.");
+          const message = errStr(err, 'Failed to load workspace.');
           setErrorMessage(message);
           isFailed = true;
         }
@@ -116,26 +143,44 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   }, [currentWorkspace, status, emit, setErrorMessage]);
 
   const activeFile = useMemo(() => {
-    return files.find(f => f.filename === activeFilename) ?? null;
+    return files.find((f) => f.filename === activeFilename) ?? null;
   }, [files, activeFilename]);
+
+  const activeLensContext = (() => {
+    if (!activeLensId) return null;
+    for (const group of lensGroups) {
+      const lens = group.lenses.find((l) => l.id === activeLensId);
+      if (lens) return { group, lens };
+    }
+    return null;
+  })();
 
   if (!currentWorkspace) {
     return <WorkspaceNotFound />;
   }
 
   const setActiveFile = (filename: string) => {
-    localStorage.setItem('ticode-selected-file', filename);
+    localStorage.setItem(`ticode-selected-file-${currentWorkspace.id}`, filename);
+    localStorage.removeItem(`ticode-selected-lens-${currentWorkspace.id}`);
+    setActiveLensId(null);
     setActiveFilename(filename);
     const lastSelectedScope = fileScopes[filename];
     if (lastSelectedScope) {
-      const scope = scopes.find(s => s.name === lastSelectedScope);
+      const scope = scopes.find((s) => s.name === lastSelectedScope);
       setActiveScope(lastSelectedScope);
       setRequireCommit(scope?.requireCommit ?? false);
     }
   };
 
+  const selectDataLens = (lensId: string) => {
+    localStorage.setItem(`ticode-selected-lens-${currentWorkspace.id}`, lensId);
+    localStorage.removeItem(`ticode-selected-file-${currentWorkspace.id}`);
+    setActiveFilename(null);
+    setActiveLensId(lensId);
+  };
+
   const setActiveScopeState = (scopeStr: string) => {
-    const scope = scopes.find(s => s.name === scopeStr);
+    const scope = scopes.find((s) => s.name === scopeStr);
     setActiveScope(scopeStr);
     setRequireCommit(scope?.requireCommit ?? false);
     if (activeFilename?.endsWith('.ti')) {
@@ -144,41 +189,41 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   };
 
   const storeFileContent = async (filename: string, newContent: string) => {
-    if (files.find(f => f.filename === filename) === undefined) {
+    if (files.find((f) => f.filename === filename) === undefined) {
       return;
     }
-    setFiles(prev => prev.map(f =>
-      f.filename === filename ? { ...f, content: newContent } : f
-    ));
+    setFiles((prev) =>
+      prev.map((f) => (f.filename === filename ? { ...f, content: newContent } : f))
+    );
     try {
       await emit('UPDATE_FILE_CONTENT', {
         id: currentWorkspace.id,
-        filename: filename,
+        filename,
         content: newContent,
       });
     } catch (err: unknown) {
-      console.error("Failed to save file:", err);
+      console.error('Failed to save file:', err);
       if (activeFetchRef.current === currentWorkspace.id) {
-        const message = errStr(err, "Failed to save file.");
+        const message = errStr(err, 'Failed to save file.');
         setErrorMessage(message);
       }
     }
   };
 
   const updateQueryVars = async (filename: string, newQueryVars: string) => {
-    setFiles(prev => prev.map(f =>
-      f.filename === filename ? { ...f, queryVars: newQueryVars } : f
-    ));
+    setFiles((prev) =>
+      prev.map((f) => (f.filename === filename ? { ...f, queryVars: newQueryVars } : f))
+    );
     try {
       await emit('UPDATE_EXEC_ARGS', {
         id: currentWorkspace.id,
-        filename: filename,
+        filename,
         queryVars: newQueryVars,
       });
     } catch (err: unknown) {
-      console.error("Failed to save execution arguments:", err);
+      console.error('Failed to save execution arguments:', err);
       if (activeFetchRef.current === currentWorkspace.id) {
-        const message = errStr(err, "Failed to save execution arguments.");
+        const message = errStr(err, 'Failed to save execution arguments.');
         setErrorMessage(message);
       }
     }
@@ -188,46 +233,43 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     try {
       await emit('UPDATE_FILE_SCOPE', {
         id: currentWorkspace.id,
-        filename: filename,
-        scope: scope,
+        filename,
+        scope,
       });
     } catch (err: unknown) {
-      console.error("Backend failed to save updated file scope:", err);
+      console.error('Backend failed to save updated file scope:', err);
       if (activeFetchRef.current === currentWorkspace.id) {
-        const message = errStr(err, "Failed to save file scope.");
+        const message = errStr(err, 'Failed to save file scope.');
         setErrorMessage(message);
       }
     }
-    setFileScopes((prev) => {
-      return {
-        ...prev,
-        [filename]: scope,
-      };
-    });
+    setFileScopes((prev) => ({
+      ...prev,
+      [filename]: scope,
+    }));
   };
 
   const createFile = async (filename: string) => {
     try {
       await emit('CREATE_FILE', {
         id: currentWorkspace.id,
-        filename: filename,
+        filename,
       });
     } catch (err: unknown) {
-      console.error("Failed to create file:", err);
+      console.error('Failed to create file:', err);
       if (activeFetchRef.current === currentWorkspace.id) {
-        const message = errStr(err, "Failed to create file.");
+        const message = errStr(err, 'Failed to create file.');
         setErrorMessage(message);
       }
     }
-    setFiles(prev => {
-      return [
-        ...prev,
-        {
-          filename,
-          content: '',
-        }
-      ];
-    });
+    setFiles((prev) => [
+      ...prev,
+      {
+        filename,
+        content: '',
+      },
+    ]);
+    setActiveLensId(null);
     setActiveFilename(filename);
   };
 
@@ -235,19 +277,19 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     try {
       await emit('RENAME_FILE', {
         id: currentWorkspace.id,
-        filename: filename,
-        newFilename: newFilename,
+        filename,
+        newFilename,
       });
     } catch (err: unknown) {
-      console.error("Failed to rename file:", err);
+      console.error('Failed to rename file:', err);
       if (activeFetchRef.current === currentWorkspace.id) {
-        const message = errStr(err, "Failed to rename file.");
+        const message = errStr(err, 'Failed to rename file.');
         setErrorMessage(message);
       }
     }
-    setFiles(prev => prev.map(f =>
-      f.filename === filename ? { ...f, filename: newFilename } : f
-    ));
+    setFiles((prev) =>
+      prev.map((f) => (f.filename === filename ? { ...f, filename: newFilename } : f))
+    );
     if (activeFilename === filename) {
       setActiveFilename(newFilename);
     }
@@ -257,16 +299,16 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     try {
       await emit('DELETE_FILE', {
         id: currentWorkspace.id,
-        filename: filename,
+        filename,
       });
     } catch (err: unknown) {
-      console.error("Failed to delete file:", err);
+      console.error('Failed to delete file:', err);
       if (activeFetchRef.current === currentWorkspace.id) {
-        const message = errStr(err, "Failed to delete file.");
+        const message = errStr(err, 'Failed to delete file.');
         setErrorMessage(message);
       }
     }
-    setFiles(prev => prev.filter((file) => file.filename !== filename));
+    setFiles((prev) => prev.filter((file) => file.filename !== filename));
     if (activeFilename === filename) {
       setActiveFilename(null);
     }
@@ -274,29 +316,83 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
 
   const execCode = async (filename: string, scope: string, code: string, queryVars: string | null) => {
     setIsExecuting(true);
-    setFiles(prev => prev.map(f =>
-      f.filename === filename ? { ...f, result: undefined } : f
-    ));
+    setFiles((prev) =>
+      prev.map((f) => (f.filename === filename ? { ...f, result: undefined } : f))
+    );
     try {
       const vars = queryVars ? parse(queryVars) : null;
-      const result: Result = await emit('EXEC_CODE', {
-        id: currentWorkspace.id,
-        filename,
-        scope,
-        code,
-        vars,
-      }, true);
-      setFiles(prev => prev.map(f =>
-        f.filename === filename ? { ...f, result: result } : f
-      ));
+      const result: Result = await emit(
+        'EXEC_CODE',
+        {
+          id: currentWorkspace.id,
+          filename,
+          scope,
+          code,
+          vars,
+        },
+        true
+      );
+      setFiles((prev) =>
+        prev.map((f) => (f.filename === filename ? { ...f, result } : f))
+      );
     } catch (err: unknown) {
-      console.error("Failed to save execution arguments:", err);
+      console.error('Failed to save execution arguments:', err);
       if (activeFetchRef.current === currentWorkspace.id) {
-        const message = errStr(err, "Failed to save execution arguments.");
+        const message = errStr(err, 'Failed to save execution arguments.');
         setErrorMessage(message);
       }
     } finally {
       setIsExecuting(false);
+    }
+  };
+
+  const saveLensGroup = async (group: DataLensGroup) => {
+    setLensGroups((prev) => {
+      const exists = prev.some((g) => g.id === group.id);
+      return exists ? prev.map((g) => (g.id === group.id ? group : g)) : [...prev, group];
+    });
+    try {
+      await emit('SAVE_LENS_GROUP', {
+        id: currentWorkspace.id,
+        group,
+      });
+    } catch (err: unknown) {
+      console.error('Failed to save data lens group:', err);
+      if (activeFetchRef.current === currentWorkspace.id) {
+        const message = errStr(err, 'Failed to save data lens group.');
+        setErrorMessage(message);
+      }
+    }
+  };
+
+  const deleteLensGroup = async (groupId: string) => {
+    setLensGroups((prev) => prev.filter((g) => g.id !== groupId));
+    if (activeLensContext?.group.id === groupId) {
+      localStorage.removeItem(`ticode-selected-lens-${currentWorkspace.id}`);
+      setActiveLensId(null);
+    }
+    try {
+      await emit('DELETE_LENS_GROUP', {
+        id: currentWorkspace.id,
+        groupId,
+      });
+    } catch (err: unknown) {
+      console.error('Failed to delete data lens group:', err);
+      if (activeFetchRef.current === currentWorkspace.id) {
+        const message = errStr(err, 'Failed to delete data lens group.');
+        setErrorMessage(message);
+      }
+    }
+  };
+
+  const refreshLensGroups = async () => {
+    try {
+      const _lensGroups = await emit<DataLensGroup[]>('FETCH_LENS_GROUPS', currentWorkspace);
+      setLensGroups(_lensGroups);
+    } catch (err: unknown) {
+      console.error('Refresh data lens groups failed:', err);
+      const message = errStr(err, 'Refresh data lens groups failed.');
+      setErrorMessage(message);
     }
   };
 
@@ -305,8 +401,8 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       const _files = await emit<ProjectFile[]>('FETCH_FILES', currentWorkspace);
       setFiles(_files);
     } catch (err: unknown) {
-      console.error("Refresh files failed:", err);
-      const message = errStr(err, "Refresh files failed.");
+      console.error('Refresh files failed:', err);
+      const message = errStr(err, 'Refresh files failed.');
       setErrorMessage(message);
     }
   };
@@ -316,8 +412,8 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       const _scopes = await emit<Scope[]>('FETCH_SCOPES', currentWorkspace);
       setScopes(_scopes);
     } catch (err: unknown) {
-      console.error("Refresh scopes failed:", err);
-      const message = errStr(err, "Refresh scopes failed.");
+      console.error('Refresh scopes failed:', err);
+      const message = errStr(err, 'Refresh scopes failed.');
       setErrorMessage(message);
     }
   };
@@ -327,8 +423,8 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       const _rooms = await emit<Room[]>('FETCH_ROOMS', currentWorkspace);
       setRooms(_rooms);
     } catch (err: unknown) {
-      console.error("Refresh rooms failed:", err);
-      const message = errStr(err, "Refresh rooms failed.");
+      console.error('Refresh rooms failed:', err);
+      const message = errStr(err, 'Refresh rooms failed.');
       setErrorMessage(message);
     }
   };
@@ -341,10 +437,10 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         name,
         code,
       });
-      setRooms(prev => [...prev, room]);
+      setRooms((prev) => [...prev, room]);
     } catch (err: unknown) {
-      console.error("Failed to join room:", err);
-      const message = errStr(err, "Failed to join room.");
+      console.error('Failed to join room:', err);
+      const message = errStr(err, 'Failed to join room.');
       setErrorMessage(message);
     }
   };
@@ -357,10 +453,10 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         name,
         code,
       });
-      setRooms(prev => prev.map(r => (r.scope === scope && r.name === name) ? room : r));
+      setRooms((prev) => prev.map((r) => (r.scope === scope && r.name === name ? room : r)));
     } catch (err: unknown) {
-      console.error("Failed to update and join room:", err);
-      const message = errStr(err, "Failed to update and join room.");
+      console.error('Failed to update and join room:', err);
+      const message = errStr(err, 'Failed to update and join room.');
       setErrorMessage(message);
     }
   };
@@ -372,47 +468,56 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         scope,
         name,
       });
-      setRooms(prev => prev.filter(room => room.scope !== scope || room.name !== name));
+      setRooms((prev) => prev.filter((room) => room.scope !== scope || room.name !== name));
     } catch (err: unknown) {
-      console.error("Failed to leave room:", err);
-      const message = errStr(err, "Failed to leave room:");
+      console.error('Failed to leave room:', err);
+      const message = errStr(err, 'Failed to leave room.');
       setErrorMessage(message);
     }
   };
 
   return (
-    <ActiveWorkspaceContext.Provider value={{
-      workspace: currentWorkspace,
-      files,
-      rooms,
-      activeFilename,
-      activeContent,
-      activeFile,
-      copilotProfile,
-      scopes,
-      activeScope,
-      requireCommit,
-      loading,
-      isExecuting,
+    <ActiveWorkspaceContext.Provider
+      value={{
+        workspace: currentWorkspace,
+        files,
+        rooms,
+        activeFilename,
+        activeContent,
+        activeFile,
+        lensGroups,
+        activeLensId,
+        activeLensContext,
+        copilotProfile,
+        scopes,
+        activeScope,
+        requireCommit,
+        loading,
+        isExecuting,
 
-      setActiveScopeState,
-      setActiveContent,
-      setActiveFile,
-      setCopilotProfile,
-      createFile,
-      renameFile,
-      deleteFile,
-      storeFileContent,
-      updateQueryVars,
-      execCode,
-      refreshFiles,
-      refreshScopes,
-      refreshRooms,
-      joinRoom,
-      updateRoom,
-      leaveRoom,
-    }}>
+        setActiveScopeState,
+        setActiveContent,
+        setActiveFile,
+        selectDataLens,
+        setCopilotProfile,
+        createFile,
+        renameFile,
+        deleteFile,
+        storeFileContent,
+        updateQueryVars,
+        execCode,
+        saveLensGroup,
+        deleteLensGroup,
+        refreshLensGroups,
+        refreshFiles,
+        refreshScopes,
+        refreshRooms,
+        joinRoom,
+        updateRoom,
+        leaveRoom,
+      }}
+    >
       {children}
     </ActiveWorkspaceContext.Provider>
   );
-};
+}
