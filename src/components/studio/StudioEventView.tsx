@@ -3,8 +3,7 @@ import { Card, Flex, Text, Button, ScrollArea, Heading, TextField, Badge, Toolti
 import { ArrowDownIcon, ArrowUpIcon, Cross2Icon, EraserIcon, LightningBoltIcon, MagnifyingGlassIcon } from '@radix-ui/react-icons';
 import { useEvent } from '../../hooks';
 import type { EmitEvent } from '../../types';
-import EventArgsModal from './EventArgsModal';
-
+import { EventArgsModal } from '../studio';
 
 export default function StudioEventView() {
   const { emitEvents, clearEmitEvents } = useEvent();

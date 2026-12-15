@@ -356,3 +356,8 @@ export interface DataLensExportPayload {
   scopeHint?: string;
   lenses: ExportedDataLensDefinition[];
 }
+
+export interface FilesAndFoldersResponse {
+  files: ProjectFile[];
+  folders: string[];
+}

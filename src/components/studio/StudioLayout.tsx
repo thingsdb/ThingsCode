@@ -11,7 +11,7 @@ import StudioResultView from './StudioResultView';
 import type { StudioTab } from '../../types';
 import StudioLogView from './StudioLogView';
 import StudioEventView from './StudioEventView';
-import DataLensView from './DataLensView';
+import { DataLensView } from '../data-lens';
 import { useActiveWorkspace } from '../../hooks';
 
 export default function StudioLayout() {

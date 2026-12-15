@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Dialog, Flex, Button, Box, Code } from '@radix-ui/themes';
-import CodeEditor from '../CodeEditor';
+import { CodeEditor } from '../common';
 
 interface QueryVarsDialogProps {
   onOpenChange: (open: boolean) => void;

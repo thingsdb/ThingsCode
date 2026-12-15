@@ -1,0 +1,13 @@
+export { default as EnumGeneralTab } from './EnumGeneralTab';
+export { default as EnumMembersTab } from './EnumMembersTab';
+export { default as EnumModal } from './EnumModal';
+export { default as EnumsPanel } from './EnumsPanel';
+export { default as MethodsTab } from './MethodsTab';
+export { default as ProcedureDefinitionTab } from './ProcedureDefinitionTab';
+export { default as ProcedureModal } from './ProcedureModal';
+export { default as ProceduresPanel } from './ProceduresPanel';
+export { default as TypeFieldsTab } from './TypeFieldsTab';
+export { default as TypeGeneralTab } from './TypeGeneralTab';
+export { default as TypeModal } from './TypeModal';
+export { default as TypeRowTab } from './TypeRowTab';
+export { default as TypesPanel } from './TypesPanel';

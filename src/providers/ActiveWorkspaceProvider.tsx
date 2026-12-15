@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext, useRef, useMemo } from 'react';
 import { useActiveWorkspaceId, useWebSocket, useEvent, useError } from '../hooks';
-import WorkspaceNotFound from '../components/WorkspaceNotFound';
+import WorkspaceNotFound from '../components/workspace/WorkspaceNotFound';
 import { ActiveWorkspaceContext, WorkspaceContext } from '../context';
 import {
   type CopilotProfile,
@@ -9,6 +9,7 @@ import {
   type Result,
   type Room,
   type Scope,
+  type FilesAndFoldersResponse,
 } from '../types';
 import { errStr } from '../utils';
 import { parse } from 'lossless-json';
@@ -32,6 +33,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   const currentWorkspace = workspaces.find((ws) => ws.id === activeId);
 
   const [files, setFiles] = useState<ProjectFile[]>([]);
+  const [folders, setFolders] = useState<string[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [activeFilename, setActiveFilename] = useState<string | null>(null);
   const [lensGroups, setLensGroups] = useState<DataLensGroup[]>([]);
@@ -73,8 +75,15 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     const loadWorkspaceData = async () => {
       let isFailed = false;
       try {
-        const [_files, _scopes, _fileScopes, _rooms, _copilotProfile, _lensGroups] = await Promise.all([
-          emit<ProjectFile[]>('FETCH_FILES', currentWorkspace),
+        const [
+          { files: _files, folders: _folders },
+          _scopes,
+          _fileScopes,
+          _rooms,
+          _copilotProfile,
+          _lensGroups
+        ] = await Promise.all([
+          emit<FilesAndFoldersResponse>('FETCH_FILES_AND_FOLDERS', currentWorkspace),
           emit<Scope[]>('FETCH_SCOPES', currentWorkspace),
           emit<Record<string, string>>('FETCH_FILE_SCOPES', currentWorkspace),
           emit<Room[]>('FETCH_ROOMS', currentWorkspace),
@@ -85,6 +94,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         if (activeFetchRef.current !== currentWorkspace.id) return;
 
         setFiles(_files);
+        setFolders(_folders ?? []);
         setScopes(_scopes);
         setFileScopes(_fileScopes);
         setRooms(_rooms);
@@ -249,6 +259,22 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     }));
   };
 
+  function withAncestorFolders(
+    existing: string[],
+    relPath: string,
+    includeSelf = false
+  ): string[] {
+    const parts = relPath.split('/').filter(Boolean);
+    const limit = includeSelf ? parts.length : parts.length - 1;
+    if (limit <= 0) return existing;
+
+    const next = new Set(existing);
+    for (let i = 1; i <= limit; i++) {
+      next.add(parts.slice(0, i).join('/'));
+    }
+    return next.size === existing.length ? existing : Array.from(next);
+  }
+
   const createFile = async (filename: string) => {
     try {
       await emit('CREATE_FILE', {
@@ -258,10 +284,10 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     } catch (err: unknown) {
       console.error('Failed to create file:', err);
       if (activeFetchRef.current === currentWorkspace.id) {
-        const message = errStr(err, 'Failed to create file.');
-        setErrorMessage(message);
+        setErrorMessage(errStr(err, 'Failed to create file.'));
       }
     }
+    setFolders((prev) => withAncestorFolders(prev, filename, false));
     setFiles((prev) => [
       ...prev,
       {
@@ -274,6 +300,14 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   };
 
   const renameFile = async (filename: string, newFilename: string) => {
+    const lowerNew = newFilename.toLowerCase();
+    if (
+      files.some((f) => f.filename !== filename && f.filename.toLowerCase() === lowerNew) ||
+      folders.some((d) => d.toLowerCase() === lowerNew)
+    ) {
+      setErrorMessage(`Cannot move or rename: "${newFilename}" already exists.`);
+      return;
+    }
     try {
       await emit('RENAME_FILE', {
         id: currentWorkspace.id,
@@ -283,14 +317,20 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     } catch (err: unknown) {
       console.error('Failed to rename file:', err);
       if (activeFetchRef.current === currentWorkspace.id) {
-        const message = errStr(err, 'Failed to rename file.');
-        setErrorMessage(message);
+        setErrorMessage(errStr(err, 'Failed to rename file.'));
       }
     }
+    setFolders((prev) => withAncestorFolders(prev, newFilename, false));
     setFiles((prev) =>
       prev.map((f) => (f.filename === filename ? { ...f, filename: newFilename } : f))
     );
+    setFileScopes((prev) => {
+      if (!(filename in prev)) return prev;
+      const { [filename]: savedScope, ...rest } = prev;
+      return { ...rest, [newFilename]: savedScope };
+    });
     if (activeFilename === filename) {
+      localStorage.setItem(`ticode-selected-file-${currentWorkspace.id}`, newFilename);
       setActiveFilename(newFilename);
     }
   };
@@ -304,12 +344,110 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     } catch (err: unknown) {
       console.error('Failed to delete file:', err);
       if (activeFetchRef.current === currentWorkspace.id) {
-        const message = errStr(err, 'Failed to delete file.');
-        setErrorMessage(message);
+        setErrorMessage(errStr(err, 'Failed to delete file.'));
       }
     }
     setFiles((prev) => prev.filter((file) => file.filename !== filename));
     if (activeFilename === filename) {
+      localStorage.removeItem(`ticode-selected-file-${currentWorkspace.id}`);
+      setActiveFilename(null);
+    }
+  };
+
+  const createFolder = async (folder: string) => {
+    try {
+      await emit('CREATE_FOLDER', {
+        id: currentWorkspace.id,
+        folder,
+      });
+    } catch (err: unknown) {
+      console.error('Failed to create folder:', err);
+      if (activeFetchRef.current === currentWorkspace.id) {
+        setErrorMessage(errStr(err, 'Failed to create folder.'));
+      }
+    }
+    setFolders((prev) => withAncestorFolders(prev, folder, true));
+  };
+
+  const renameFolder = async (folder: string, newFolder: string) => {
+    const lowerNew = newFolder.toLowerCase();
+    if (
+      files.some((f) => f.filename !== folder && f.filename.toLowerCase() === lowerNew) ||
+      folders.some((d) => d.toLowerCase() === lowerNew)
+    ) {
+      setErrorMessage(`Cannot move or rename: "${newFolder}" already exists.`);
+      return;
+    }
+    try {
+      await emit('RENAME_FOLDER', {
+        id: currentWorkspace.id,
+        folder,
+        newFolder,
+      });
+    } catch (err: unknown) {
+      console.error('Failed to rename folder:', err);
+      if (activeFetchRef.current === currentWorkspace.id) {
+        setErrorMessage(errStr(err, 'Failed to rename folder.'));
+      }
+    }
+
+    const oldPrefix = `${folder}/`;
+    const newPrefix = `${newFolder}/`;
+
+    setFolders((prev) => {
+      const remapped = prev.map((dir) =>
+        dir === folder
+          ? newFolder
+          : dir.startsWith(oldPrefix)
+            ? `${newPrefix}${dir.slice(oldPrefix.length)}`
+            : dir
+      );
+      return withAncestorFolders(remapped, newFolder, true);
+    });
+
+    setFiles((prev) =>
+      prev.map((f) =>
+        f.filename.startsWith(oldPrefix)
+          ? { ...f, filename: `${newPrefix}${f.filename.slice(oldPrefix.length)}` }
+          : f
+      )
+    );
+
+    setFileScopes((prev) => {
+      const next: Record<string, string> = {};
+      for (const [key, val] of Object.entries(prev)) {
+        next[key.startsWith(oldPrefix) ? `${newPrefix}${key.slice(oldPrefix.length)}` : key] = val;
+      }
+      return next;
+    });
+
+    if (activeFilename?.startsWith(oldPrefix)) {
+      const updatedActive = `${newPrefix}${activeFilename.slice(oldPrefix.length)}`;
+      localStorage.setItem(`ticode-selected-file-${currentWorkspace.id}`, updatedActive);
+      setActiveFilename(updatedActive);
+    }
+  };
+
+  const deleteFolder = async (folder: string) => {
+    try {
+      await emit('DELETE_FOLDER', {
+        id: currentWorkspace.id,
+        folder,
+      });
+    } catch (err: unknown) {
+      console.error('Failed to delete folder:', err);
+      if (activeFetchRef.current === currentWorkspace.id) {
+        setErrorMessage(errStr(err, 'Failed to delete folder.'));
+      }
+    }
+
+    const prefix = `${folder}/`;
+    setFolders((prev) =>
+      prev.filter((dir) => dir !== folder && !dir.startsWith(prefix))
+    );
+    setFiles((prev) => prev.filter((file) => !file.filename.startsWith(prefix)));
+    if (activeFilename?.startsWith(prefix)) {
+      localStorage.removeItem(`ticode-selected-file-${currentWorkspace.id}`);
       setActiveFilename(null);
     }
   };
@@ -398,8 +536,12 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
 
   const refreshFiles = async () => {
     try {
-      const _files = await emit<ProjectFile[]>('FETCH_FILES', currentWorkspace);
+      const { files: _files, folders: _folders } = await emit<FilesAndFoldersResponse>(
+        'FETCH_FILES_AND_FOLDERS',
+        currentWorkspace
+      );
       setFiles(_files);
+      setFolders(_folders ?? []);
     } catch (err: unknown) {
       console.error('Refresh files failed:', err);
       const message = errStr(err, 'Refresh files failed.');
@@ -481,6 +623,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       value={{
         workspace: currentWorkspace,
         files,
+        folders,
         rooms,
         activeFilename,
         activeContent,
@@ -503,6 +646,9 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         createFile,
         renameFile,
         deleteFile,
+        createFolder,
+        renameFolder,
+        deleteFolder,
         storeFileContent,
         updateQueryVars,
         execCode,

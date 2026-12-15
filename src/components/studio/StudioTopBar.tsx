@@ -2,18 +2,16 @@ import { Flex, Text, Button, Tooltip, IconButton, Separator, Box, Badge } from '
 import { ExitIcon, MoonIcon, PlayIcon, SunIcon, UpdateIcon, GitHubLogoIcon, ReaderIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, CubeIcon, PersonIcon, MixerHorizontalIcon, MagicWandIcon } from '@radix-ui/react-icons';
 import { useActiveWorkspace, useError, useWebSocket } from '../../hooks';
 import { useTheme } from '../../hooks';
-import ScopeSelector from './ScopeSelector';
 import { useEffect, useState } from 'react';
-import QueryVarsDialog from './QueryVarsDialog';
-import AboutModal from '../AboutModal';
-import { Search } from '..';
+import { QueryVarsDialog, ScopeSelector } from '../studio';
+import { AboutModal } from '../workspace';
+import { Search } from '../common';
 import { SearchIndexType, type SearchRecord } from '../../types';
-import ThingExplorerModal from '../ThingExplorerModal';
-import MyUserModal from './MyUserModal';
-import DiagramLauncher from '../diagram/DiagramLauncher';
+import { ThingExplorerModal } from '../thingsdb';
+import { MyUserModal } from '../user';
+import { DiagramLauncher } from '../diagram';
 import { isDialogOpen } from '../../utils';
-import CopilotModal from './CopilotModal';
-import DocsHelpModal from './DocsHelpModal';
+import { CopilotModal, DocsHelpModal } from '../copilot';
 
 
 export default function StudioTopBar() {

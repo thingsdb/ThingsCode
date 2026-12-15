@@ -223,6 +223,22 @@ type DeleteFile struct {
 	Filename string `json:"filename"`
 }
 
+type CreateFolder struct {
+	ID     string `json:"id"`
+	Folder string `json:"folder"`
+}
+
+type RenameFolder struct {
+	ID        string `json:"id"`
+	Folder    string `json:"folder"`
+	NewFolder string `json:"newFolder"`
+}
+
+type DeleteFolder struct {
+	ID     string `json:"id"`
+	Folder string `json:"folder"`
+}
+
 type UpdateQueryVars struct {
 	ID        string `json:"id"`
 	Filename  string `json:"filename"`
@@ -496,4 +512,9 @@ type SaveLensGroup struct {
 type DeleteLensGroup struct {
 	ID      string `json:"id"` // Workspace ID
 	GroupID string `json:"groupId"`
+}
+
+type WorkspaceFilesAndFolders struct {
+	Files   []ProjectFile `json:"files"`
+	Folders []string      `json:"folders"`
 }

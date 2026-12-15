@@ -295,7 +295,7 @@ func (s *Settings) UpdateWorkspace(ws *Workspace) (*WorkspaceID, error) {
 	return &res, nil
 }
 
-func (s *Settings) FetchFiles(id string) ([]ProjectFile, error) {
+func (s *Settings) FetchFiles(id string) (*WorkspaceFilesAndFolders, error) {
 	w, err := s.getWorkspace(id)
 	if err != nil {
 		return nil, err
@@ -498,6 +498,22 @@ func (s *Settings) UpdateFileContent(u *UpdateFileContent) error {
 	return nil
 }
 
+// resolveWorkspaceSubpath cleans a relative POSIX path from the frontend and verifies
+// it stays strictly inside workPath (never equal to workPath itself).
+func resolveWorkspaceSubpath(workPath, rel string) (string, string, error) {
+	cleanRoot := filepath.Clean(workPath)
+	cleanRel := filepath.ToSlash(filepath.Clean(filepath.FromSlash(strings.TrimSpace(rel))))
+	if cleanRel == "" || cleanRel == "." || cleanRel == ".." || strings.HasPrefix(cleanRel, "../") || strings.HasPrefix(cleanRel, "/") {
+		return "", "", fmt.Errorf("invalid relative path: %q", rel)
+	}
+
+	fullPath := filepath.Clean(filepath.Join(cleanRoot, filepath.FromSlash(cleanRel)))
+	if fullPath == cleanRoot || !strings.HasPrefix(fullPath, cleanRoot+string(os.PathSeparator)) {
+		return "", "", fmt.Errorf("path escapes workspace root: %q", rel)
+	}
+	return fullPath, cleanRel, nil
+}
+
 func (s *Settings) CreateFile(u *CreateFile) error {
 	w, err := s.getWorkspace(u.ID)
 	if err != nil {
@@ -512,14 +528,17 @@ func (s *Settings) CreateFile(u *CreateFile) error {
 		return err
 	}
 
-	if w.FileScopes != nil {
-		delete(w.FileScopes, u.Filename) // just to make sure we start empty
+	filePath, cleanRel, err := resolveWorkspaceSubpath(workPath, u.Filename)
+	if err != nil {
+		return err
 	}
 
-	go func(workPath, filename string) {
-		filePath := filepath.Join(workPath, filename)
+	if w.FileScopes != nil {
+		delete(w.FileScopes, cleanRel) // just to make sure we start empty
+	}
 
-		dir := filepath.Dir(workPath)
+	go func(filePath string) {
+		dir := filepath.Dir(filePath)
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			log.Printf("[E] Failed to create directories for path %s: %v", dir, err)
 			return
@@ -528,13 +547,13 @@ func (s *Settings) CreateFile(u *CreateFile) error {
 		if err := os.WriteFile(filePath, []byte(""), 0644); err != nil {
 			log.Printf("[E] Background create file fault %s: %v", filePath, err)
 		}
-	}(workPath, u.Filename)
+	}(filePath)
 	return s.Save()
 }
 
 func (s *Settings) RenameFile(u *RenameFile) error {
 	if u.Filename == u.NewFilename {
-		return nil // should not happen
+		return nil
 	}
 	w, err := s.getWorkspace(u.ID)
 	if err != nil {
@@ -549,28 +568,50 @@ func (s *Settings) RenameFile(u *RenameFile) error {
 		return err
 	}
 
-	if w.FileScopes != nil {
-		if scope, found := w.FileScopes[u.Filename]; found {
-			w.FileScopes[u.NewFilename] = scope
-			delete(w.FileScopes, u.Filename)
+	filePath, cleanOld, err := resolveWorkspaceSubpath(workPath, u.Filename)
+	if err != nil {
+		return err
+	}
+	fileNewPath, cleanNew, err := resolveWorkspaceSubpath(workPath, u.NewFilename)
+	if err != nil {
+		return err
+	}
+	if !strings.EqualFold(cleanOld, cleanNew) {
+		if _, err := os.Stat(fileNewPath); err == nil {
+			return fmt.Errorf("a file or folder named %q already exists", cleanNew)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
 		}
 	}
 
-	go func(workPath, filename, newFilename string) {
-		if queryVarsPath, found := QueryVarsPath(workPath, filename); found {
-			if queryVarsNewPath, found := QueryVarsPath(workPath, newFilename); found {
+	if w.FileScopes != nil {
+		if scope, found := w.FileScopes[cleanOld]; found {
+			w.FileScopes[cleanNew] = scope
+			delete(w.FileScopes, cleanOld)
+		}
+	}
+
+	go func(workPath, oldRel, newRel, filePath, fileNewPath string) {
+		if queryVarsPath, found := QueryVarsPath(workPath, oldRel); found {
+			if queryVarsNewPath, found := QueryVarsPath(workPath, newRel); found {
+				_ = os.MkdirAll(filepath.Dir(queryVarsNewPath), 0755)
 				_ = os.Rename(queryVarsPath, queryVarsNewPath)
 			}
 		}
-		if resultPath, found := ResultPath(workPath, filename); found {
-			if resultNewPath, found := ResultPath(workPath, newFilename); found {
+		if resultPath, found := ResultPath(workPath, oldRel); found {
+			if resultNewPath, found := ResultPath(workPath, newRel); found {
+				_ = os.MkdirAll(filepath.Dir(resultNewPath), 0755)
 				_ = os.Rename(resultPath, resultNewPath)
 			}
 		}
-		filePath := filepath.Join(workPath, filename)
-		fileNewPath := filepath.Join(workPath, newFilename)
-		_ = os.Rename(filePath, fileNewPath)
-	}(workPath, u.Filename, u.NewFilename)
+		if err := os.MkdirAll(filepath.Dir(fileNewPath), 0755); err != nil {
+			log.Printf("[E] Failed to create target directory for %s: %v", fileNewPath, err)
+			return
+		}
+		if err := os.Rename(filePath, fileNewPath); err != nil {
+			log.Printf("[E] Background rename file fault %s -> %s: %v", filePath, fileNewPath, err)
+		}
+	}(workPath, cleanOld, cleanNew, filePath, fileNewPath)
 	return s.Save()
 }
 
@@ -588,20 +629,150 @@ func (s *Settings) DeleteFile(u *DeleteFile) error {
 		return err
 	}
 
-	if w.FileScopes != nil {
-		delete(w.FileScopes, u.Filename)
+	filePath, cleanRel, err := resolveWorkspaceSubpath(workPath, u.Filename)
+	if err != nil {
+		return err
 	}
 
-	go func(workPath, filename string) {
-		if queryVarsPath, found := QueryVarsPath(workPath, filename); found {
+	if w.FileScopes != nil {
+		delete(w.FileScopes, cleanRel)
+	}
+
+	go func(workPath, rel, filePath string) {
+		if queryVarsPath, found := QueryVarsPath(workPath, rel); found {
 			_ = os.Remove(queryVarsPath)
 		}
-		if resultPath, found := ResultPath(workPath, filename); found {
+		if resultPath, found := ResultPath(workPath, rel); found {
 			_ = os.Remove(resultPath)
 		}
-		filePath := filepath.Join(workPath, filename)
-		err = os.Remove(filePath)
-	}(workPath, u.Filename)
+		if err := os.Remove(filePath); err != nil {
+			log.Printf("[E] Background delete file fault %s: %v", filePath, err)
+		}
+	}(workPath, cleanRel, filePath)
+	return s.Save()
+}
+
+func (s *Settings) CreateFolder(u *CreateFolder) error {
+	w, err := s.getWorkspace(u.ID)
+	if err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return err
+	}
+
+	folderPath, _, err := resolveWorkspaceSubpath(workPath, u.Folder)
+	if err != nil {
+		return err
+	}
+
+	go func(folderPath string) {
+		if err := os.MkdirAll(folderPath, 0755); err != nil {
+			log.Printf("[E] Background create folder fault %s: %v", folderPath, err)
+		}
+	}(folderPath)
+	return s.Save()
+}
+
+func (s *Settings) RenameFolder(u *RenameFolder) error {
+	if u.Folder == u.NewFolder {
+		return nil
+	}
+	w, err := s.getWorkspace(u.ID)
+	if err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return err
+	}
+
+	oldFolderPath, cleanOld, err := resolveWorkspaceSubpath(workPath, u.Folder)
+	if err != nil {
+		return err
+	}
+	newFolderPath, cleanNew, err := resolveWorkspaceSubpath(workPath, u.NewFolder)
+	if err != nil {
+		return err
+	}
+	if !strings.EqualFold(cleanOld, cleanNew) {
+		if _, err := os.Stat(newFolderPath); err == nil {
+			return fmt.Errorf("a file or folder named %q already exists", cleanNew)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+
+	oldPrefix := cleanOld + "/"
+	newPrefix := cleanNew + "/"
+	if strings.HasPrefix(cleanNew, oldPrefix) {
+		return fmt.Errorf("cannot move folder %q into itself", cleanOld)
+	}
+
+	if w.FileScopes != nil {
+		for k, scope := range w.FileScopes {
+			if strings.HasPrefix(k, oldPrefix) {
+				newKey := newPrefix + strings.TrimPrefix(k, oldPrefix)
+				w.FileScopes[newKey] = scope
+				delete(w.FileScopes, k)
+			}
+		}
+	}
+
+	go func(oldFolderPath, newFolderPath string) {
+		if err := os.MkdirAll(filepath.Dir(newFolderPath), 0755); err != nil {
+			log.Printf("[E] Failed to create parent directories for %s: %v", newFolderPath, err)
+			return
+		}
+		if err := os.Rename(oldFolderPath, newFolderPath); err != nil {
+			log.Printf("[E] Background rename folder fault %s -> %s: %v", oldFolderPath, newFolderPath, err)
+		}
+	}(oldFolderPath, newFolderPath)
+	return s.Save()
+}
+
+func (s *Settings) DeleteFolder(u *DeleteFolder) error {
+	w, err := s.getWorkspace(u.ID)
+	if err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return err
+	}
+
+	folderPath, cleanRel, err := resolveWorkspaceSubpath(workPath, u.Folder)
+	if err != nil {
+		return err
+	}
+
+	prefix := cleanRel + "/"
+	if w.FileScopes != nil {
+		for k := range w.FileScopes {
+			if strings.HasPrefix(k, prefix) {
+				delete(w.FileScopes, k)
+			}
+		}
+	}
+
+	go func(folderPath string) {
+		if err := os.RemoveAll(folderPath); err != nil {
+			log.Printf("[E] Background delete folder fault %s: %v", folderPath, err)
+		}
+	}(folderPath)
 	return s.Save()
 }
 

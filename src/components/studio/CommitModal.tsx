@@ -4,7 +4,7 @@ import { ExclamationTriangleIcon, CalendarIcon, PersonIcon } from '@radix-ui/rea
 import { useWebSocket, useActiveWorkspaceId } from '../../hooks';
 import { errStr, renderTextWithLinks } from '../../utils';
 import type { Commit } from '../../types';
-import CodeEditor from '../CodeEditor';
+import { CodeEditor } from '../common';
 
 
 interface CommitModalProps {

@@ -4,8 +4,8 @@ import { type Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 import { useActiveWorkspace } from '../../hooks';
 import { registerThingsDBLanguage } from '../../utils/thingsdb';
-import NoActiveFile from './NoActiveFile';
-import CodeEditor from '../CodeEditor';
+import { NoActiveFile } from '../workspace';
+import { CodeEditor } from '../common';
 
 interface StudioEditorProps {
   onCreateFile: () => void;

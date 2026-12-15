@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Dialog, Flex, Button, Box, Text, Tooltip, IconButton } from '@radix-ui/themes';
 import { CopyIcon, CheckIcon } from '@radix-ui/react-icons';
 import type { EmitEvent } from '../../types';
-import CodeEditor from '../CodeEditor';
+import { CodeEditor } from '../common';
 
 interface EventArgsModalProps {
   isOpen: boolean;

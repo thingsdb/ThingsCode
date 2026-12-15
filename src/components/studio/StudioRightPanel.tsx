@@ -1,8 +1,6 @@
 import { Box, Flex, Text, Heading, ScrollArea } from '@radix-ui/themes';
 import { useActiveWorkspace } from '../../hooks';
-import NodeContextPanel from './NodeContextPanel';
-import CollectionContextPanel from './CollectionContextPanel';
-import ThingsDBContextPanel from './ThingsDBContextPanel';
+import { NodeContextPanel, CollectionContextPanel, ThingsDBContextPanel } from '../thingsdb';
 
 export default function StudioRightPanel() {
   const { activeScope, requireCommit } = useActiveWorkspace();

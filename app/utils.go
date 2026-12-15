@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -80,18 +81,20 @@ func convertBinary(v any) (any, bool) {
 
 func QueryVarsPath(rootPath string, filename string) (string, bool) {
 	if plainName, found := strings.CutSuffix(filename, ".ti"); found {
-		queryVarsName := fmt.Sprintf(".ticode-%s-query-vars.json", plainName)
-		queryVarsPath := filepath.Join(rootPath, queryVarsName)
-		return queryVarsPath, true
+		dir := filepath.Dir(plainName)
+		base := filepath.Base(plainName)
+		queryVarsName := fmt.Sprintf(".ticode-%s-query-vars.json", base)
+		return filepath.Join(rootPath, filepath.FromSlash(dir), queryVarsName), true
 	}
 	return filename, false
 }
 
 func ResultPath(rootPath string, filename string) (string, bool) {
 	if plainName, found := strings.CutSuffix(filename, ".ti"); found {
-		queryVarsName := fmt.Sprintf(".ticode-%s-result.json", plainName)
-		queryVarsPath := filepath.Join(rootPath, queryVarsName)
-		return queryVarsPath, true
+		dir := filepath.Dir(plainName)
+		base := filepath.Base(plainName)
+		resultName := fmt.Sprintf(".ticode-%s-result.json", base)
+		return filepath.Join(rootPath, filepath.FromSlash(dir), resultName), true
 	}
 	return filename, false
 }
@@ -126,40 +129,57 @@ func isBinary(path string) (bool, error) {
 	return false, nil
 }
 
-// ScanWorkspaceFiles reads plain text files strictly at the root level (no subdirectories)
-func ScanWorkspaceFiles(rootFolder string) ([]ProjectFile, error) {
-	projectFiles := make([]ProjectFile, 0)
+func ScanWorkspaceFiles(rootFolder string) (*WorkspaceFilesAndFolders, error) {
+	res := WorkspaceFilesAndFolders{
+		Files:   make([]ProjectFile, 0),
+		Folders: make([]string, 0),
+	}
 
 	rootFolder = filepath.Clean(rootFolder)
 
-	entries, err := os.ReadDir(rootFolder)
-	if err != nil {
-		return nil, err
-	}
-
-	for _, entry := range entries {
-		if entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
-			continue
-		}
-
-		filePath := filepath.Join(rootFolder, entry.Name())
-
-		binary, err := isBinary(filePath)
-		if err != nil || binary {
-			continue
-		}
-
-		contentBytes, err := os.ReadFile(filePath)
+	err := filepath.WalkDir(rootFolder, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
-			continue
+			return nil
+		}
+		if path == rootFolder {
+			return nil
+		}
+
+		// Skip hidden files and directories (e.g. .ticode metadata folder, .git)
+		if strings.HasPrefix(d.Name(), ".") {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+
+		relPath, err := filepath.Rel(rootFolder, path)
+		if err != nil {
+			return nil
+		}
+		relPath = filepath.ToSlash(relPath)
+
+		if d.IsDir() {
+			res.Folders = append(res.Folders, relPath)
+			return nil
+		}
+
+		binary, err := isBinary(path)
+		if err != nil || binary {
+			return nil
+		}
+
+		contentBytes, err := os.ReadFile(path)
+		if err != nil {
+			return nil
 		}
 
 		projectFile := ProjectFile{
-			Filename: entry.Name(),
+			Filename: relPath,
 			Content:  string(contentBytes),
 		}
 
-		if resultPath, found := ResultPath(rootFolder, entry.Name()); found {
+		if resultPath, found := ResultPath(rootFolder, relPath); found {
 			if resultBin, err := os.ReadFile(resultPath); err == nil && len(resultBin) > 0 {
 				var result Result
 				if err := json.Unmarshal(resultBin, &result); err == nil {
@@ -168,16 +188,17 @@ func ScanWorkspaceFiles(rootFolder string) ([]ProjectFile, error) {
 			}
 		}
 
-		if queryVarsPath, found := QueryVarsPath(rootFolder, entry.Name()); found {
+		if queryVarsPath, found := QueryVarsPath(rootFolder, relPath); found {
 			if queryVarsBin, err := os.ReadFile(queryVarsPath); err == nil && len(queryVarsBin) > 0 {
 				projectFile.QueryVars = string(queryVarsBin)
 			}
 		}
 
-		projectFiles = append(projectFiles, projectFile)
-	}
+		res.Files = append(res.Files, projectFile)
+		return nil
+	})
 
-	return projectFiles, nil
+	return &res, err
 }
 
 // UnmarshalSafeNumbers differ int and float for unpacking any
