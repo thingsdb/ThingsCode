@@ -76,12 +76,12 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       let isFailed = false;
       try {
         const [
-            { files: _files, folders: _folders },
-            _scopes,
-            _fileScopes,
-            _rooms,
-            _copilotProfile,
-            _lensGroups
+          { files: _files, folders: _folders },
+          _scopes,
+          _fileScopes,
+          _rooms,
+          _copilotProfile,
+          _lensGroups
         ] = await Promise.all([
           emit<FilesAndFoldersResponse>('FETCH_FILES_AND_FOLDERS', currentWorkspace),
           emit<Scope[]>('FETCH_SCOPES', currentWorkspace),
@@ -300,6 +300,14 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   };
 
   const renameFile = async (filename: string, newFilename: string) => {
+    const lowerNew = newFilename.toLowerCase();
+    if (
+      files.some((f) => f.filename !== filename && f.filename.toLowerCase() === lowerNew) ||
+      folders.some((d) => d.toLowerCase() === lowerNew)
+    ) {
+      setErrorMessage(`Cannot move or rename: "${newFilename}" already exists.`);
+      return;
+    }
     try {
       await emit('RENAME_FILE', {
         id: currentWorkspace.id,
@@ -362,6 +370,14 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   };
 
   const renameFolder = async (folder: string, newFolder: string) => {
+    const lowerNew = newFolder.toLowerCase();
+    if (
+      files.some((f) => f.filename !== folder && f.filename.toLowerCase() === lowerNew) ||
+      folders.some((d) => d.toLowerCase() === lowerNew)
+    ) {
+      setErrorMessage(`Cannot move or rename: "${newFolder}" already exists.`);
+      return;
+    }
     try {
       await emit('RENAME_FOLDER', {
         id: currentWorkspace.id,

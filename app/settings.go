@@ -576,6 +576,13 @@ func (s *Settings) RenameFile(u *RenameFile) error {
 	if err != nil {
 		return err
 	}
+	if !strings.EqualFold(cleanOld, cleanNew) {
+		if _, err := os.Stat(fileNewPath); err == nil {
+			return fmt.Errorf("a file or folder named %q already exists", cleanNew)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
 
 	if w.FileScopes != nil {
 		if scope, found := w.FileScopes[cleanOld]; found {
@@ -696,6 +703,13 @@ func (s *Settings) RenameFolder(u *RenameFolder) error {
 	newFolderPath, cleanNew, err := resolveWorkspaceSubpath(workPath, u.NewFolder)
 	if err != nil {
 		return err
+	}
+	if !strings.EqualFold(cleanOld, cleanNew) {
+		if _, err := os.Stat(newFolderPath); err == nil {
+			return fmt.Errorf("a file or folder named %q already exists", cleanNew)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
 	}
 
 	oldPrefix := cleanOld + "/"

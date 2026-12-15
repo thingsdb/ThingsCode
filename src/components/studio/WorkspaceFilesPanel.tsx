@@ -8,18 +8,14 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
 } from '@radix-ui/react-icons';
-import { useActiveWorkspace } from '../../hooks';
+import { useActiveWorkspace, useError } from '../../hooks';
 import { buildWorkspaceTree } from '../../utils/fileTree';
 import RenameFileDialog from './RenameFileDialog';
 import { ConfirmDialog } from '..';
 import CreateFileDialog from './CreateFileDialog';
 import CreateFolderDialog from './CreateFolderDialog';
-import WorkspaceFileTree, {
-  TICODE_DRAG_MIME,
-  computeDropDestination,
-  parseDraggedItem,
-  type DraggedTreeItem,
-} from './WorkspaceFileTree';
+import WorkspaceFileTree from './WorkspaceFileTree';
+import { evaluateDropDestination, parseDraggedItem, TICODE_DRAG_MIME, type DraggedTreeItem } from '../../utils/filePaths';
 
 export interface WorkspaceFilesPanelProps {
   isCreateOpen: boolean;
@@ -62,6 +58,7 @@ export default function WorkspaceFilesPanel({
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const [searchQuery, setSearchQuery] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const { setErrorMessage } = useError();
 
   // Drag-and-drop state
   const [draggedItem, setDraggedItem] = useState<DraggedTreeItem | null>(null);
@@ -87,24 +84,6 @@ export default function WorkspaceFilesPanel({
     }
   }, [storageKey, expandedFolders]);
 
-  // Auto-expand ancestor folders when activeFilename changes
-  useEffect(() => {
-    if (!activeFilename || !activeFilename.includes('/')) return;
-    const parts = activeFilename.split('/');
-    setExpandedFolders((prev) => {
-      const next = new Set(prev);
-      let changed = false;
-      for (let i = 1; i < parts.length; i++) {
-        const ancestor = parts.slice(0, i).join('/');
-        if (!next.has(ancestor)) {
-          next.add(ancestor);
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [activeFilename]);
-
   // Create dialogs
   const [createInFolder, setCreateInFolder] = useState('');
   const [isCreateFolderOpen, setIsCreateFolderOpen] = useState(false);
@@ -127,9 +106,23 @@ export default function WorkspaceFilesPanel({
   );
 
   const effectiveExpandedFolders = useMemo(() => {
-    if (!searchQuery.trim()) return expandedFolders;
-    return new Set([...expandedFolders, ...autoExpandPaths]);
-  }, [expandedFolders, searchQuery, autoExpandPaths]);
+    const next = new Set(expandedFolders);
+
+    if (activeFilename && activeFilename.includes('/')) {
+      const parts = activeFilename.split('/');
+      for (let i = 1; i < parts.length; i++) {
+        next.add(parts.slice(0, i).join('/'));
+      }
+    }
+
+    if (searchQuery.trim()) {
+      for (const path of autoExpandPaths) {
+        next.add(path);
+      }
+    }
+
+    return next;
+  }, [expandedFolders, activeFilename, searchQuery, autoExpandPaths]);
 
   const existingFiles = useMemo(() => files.map((f) => f.filename), [files]);
 
@@ -250,7 +243,7 @@ export default function WorkspaceFilesPanel({
     }
 
     if (draggedItem) {
-      const dest = computeDropDestination(draggedItem, '', existingFiles, folders);
+      const dest = evaluateDropDestination(draggedItem, '', existingFiles, folders);
       if (!dest) {
         e.dataTransfer.dropEffect = 'none';
         if (isRootDropTarget) setIsRootDropTarget(false);
@@ -279,9 +272,11 @@ export default function WorkspaceFilesPanel({
     setIsRootDropTarget(false);
 
     if (!item) return;
-    const dest = computeDropDestination(item, '', existingFiles, folders);
-    if (dest) {
-      handleMoveOrRename(item.path, dest, item.kind);
+    const evalResult = evaluateDropDestination(item, '', existingFiles, folders);
+    if (evalResult.dest) {
+      handleMoveOrRename(item.path, evalResult.dest, item.kind);
+    } else if (evalResult.error) {
+      setErrorMessage(evalResult.error);
     }
   };
 
@@ -435,6 +430,7 @@ export default function WorkspaceFilesPanel({
                       onRenameItem={(path, kind) => setRenameTarget({ path, kind })}
                       onDeleteItem={(path, kind) => setDeleteTarget({ path, kind })}
                       onMoveItem={handleMoveOrRename}
+                      onMoveError={(msg) => setErrorMessage(msg)}
                       draggedItem={draggedItem}
                       setDraggedItem={(item) => {
                         setDraggedItem(item);

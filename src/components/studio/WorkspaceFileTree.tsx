@@ -9,14 +9,9 @@ import {
   TrashIcon,
 } from '@radix-ui/react-icons';
 import type { FileTreeNode } from '../../utils/fileTree';
-import { validateWorkspaceRelPath } from '../../utils/filePaths';
+import { evaluateDropDestination, parseDraggedItem, TICODE_DRAG_MIME, type DraggedTreeItem } from '../../utils/filePaths';
 
-export const TICODE_DRAG_MIME = 'application/x-ticode-item';
 
-export interface DraggedTreeItem {
-  path: string;
-  kind: 'file' | 'folder';
-}
 
 export interface WorkspaceFileTreeProps {
   nodes: FileTreeNode[];
@@ -31,6 +26,7 @@ export interface WorkspaceFileTreeProps {
   onRenameItem: (path: string, kind: 'file' | 'folder') => void;
   onDeleteItem: (path: string, kind: 'file' | 'folder') => void;
   onMoveItem: (oldPath: string, newPath: string, kind: 'file' | 'folder') => void;
+  onMoveError?: (message: string) => void;
   /** Internal recursion state shared from root tree */
   draggedItem?: DraggedTreeItem | null;
   setDraggedItem?: (item: DraggedTreeItem | null) => void;
@@ -62,57 +58,6 @@ function FolderGlyph({ open }: { open: boolean }) {
   );
 }
 
-export function computeDropDestination(
-  dragged: DraggedTreeItem,
-  targetFolder: string, // '' for workspace root
-  existingFiles: string[],
-  existingFolders: string[]
-): string | null {
-  const slashIdx = dragged.path.lastIndexOf('/');
-  const basename = slashIdx >= 0 ? dragged.path.slice(slashIdx + 1) : dragged.path;
-  const currentParent = slashIdx >= 0 ? dragged.path.slice(0, slashIdx) : '';
-
-  if (currentParent === targetFolder) {
-    return null;
-  }
-
-  if (dragged.kind === 'folder' && targetFolder !== '') {
-    const lowerTarget = targetFolder.toLowerCase();
-    const lowerSource = dragged.path.toLowerCase();
-    if (lowerTarget === lowerSource || lowerTarget.startsWith(`${lowerSource}/`)) {
-      return null;
-    }
-  }
-
-  const destPath = targetFolder ? `${targetFolder}/${basename}` : basename;
-  const check = validateWorkspaceRelPath(
-    destPath,
-    existingFiles,
-    existingFolders,
-    dragged.path
-  );
-
-  return check.valid ? check.normalized : null;
-}
-
-export function parseDraggedItem(e: React.DragEvent): DraggedTreeItem | null {
-  try {
-    const raw = e.dataTransfer.getData(TICODE_DRAG_MIME);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as DraggedTreeItem;
-    if (
-      parsed &&
-      typeof parsed.path === 'string' &&
-      (parsed.kind === 'file' || parsed.kind === 'folder')
-    ) {
-      return parsed;
-    }
-  } catch {
-    // ignore malformed drag payloads
-  }
-  return null;
-}
-
 export default function WorkspaceFileTree({
   nodes,
   depth = 0,
@@ -126,6 +71,7 @@ export default function WorkspaceFileTree({
   onRenameItem,
   onDeleteItem,
   onMoveItem,
+  onMoveError,
   draggedItem: controlledDraggedItem,
   setDraggedItem: controlledSetDraggedItem,
   dragOverFolder: controlledDragOverFolder,
@@ -160,13 +106,14 @@ export default function WorkspaceFileTree({
     e.stopPropagation();
 
     if (draggedItem) {
-      const dest = computeDropDestination(
+      const evalResult = evaluateDropDestination(
         draggedItem,
         folderPath,
         existingFiles,
         existingFolders
       );
-      if (!dest) {
+      if (!evalResult.dest && !evalResult.error) {
+        // Same parent or self/descendant: disallow drop
         e.dataTransfer.dropEffect = 'none';
         if (dragOverFolder === folderPath) setDragOverFolder(null);
         return;
@@ -179,13 +126,6 @@ export default function WorkspaceFileTree({
     }
   };
 
-  const handleFolderDragLeave = (e: React.DragEvent, folderPath: string) => {
-    e.stopPropagation();
-    if (dragOverFolder === folderPath) {
-      setDragOverFolder(null);
-    }
-  };
-
   const handleFolderDrop = (e: React.DragEvent, folderPath: string) => {
     e.preventDefault();
     e.stopPropagation();
@@ -195,14 +135,23 @@ export default function WorkspaceFileTree({
     setDragOverFolder(null);
 
     if (!item) return;
-    const dest = computeDropDestination(
+    const evalResult = evaluateDropDestination(
       item,
       folderPath,
       existingFiles,
       existingFolders
     );
-    if (dest) {
-      onMoveItem(item.path, dest, item.kind);
+    if (evalResult.dest) {
+      onMoveItem(item.path, evalResult.dest, item.kind);
+    } else if (evalResult.error) {
+      onMoveError?.(evalResult.error);
+    }
+  };
+
+  const handleFolderDragLeave = (e: React.DragEvent, folderPath: string) => {
+    e.stopPropagation();
+    if (dragOverFolder === folderPath) {
+      setDragOverFolder(null);
     }
   };
 
@@ -216,7 +165,33 @@ export default function WorkspaceFileTree({
             draggedItem?.kind === 'folder' && draggedItem.path === node.path;
 
           return (
-            <Box key={`folder:${node.path}`}> <Box className="file-explorer-row" draggable onDragStart={(e) => handleDragStart(e, { path: node.path, kind: 'folder' })} onDragEnd={handleDragEnd} onDragOver={(e) => handleFolderDragOver(e, node.path)} onDragLeave={(e) => handleFolderDragLeave(e, node.path)} onDrop={(e) => handleFolderDrop(e, node.path)} style={{ position: 'relative', maxWidth: '100\%', opacity: isBeingDragged ? 0.5 : 1, borderRadius: 'var(--radius-2)', backgroundColor: isDropTarget ? 'var(--iris-a3)' : undefined, outline: isDropTarget ? '1px solid var(--iris-7)' : undefined, }} > <Button variant="ghost" color={isDropTarget ? 'iris' : 'gray'} size="1" style={{ maxWidth: '100\%', justifyContent: 'start', cursor: 'pointer', textAlign: 'left', position: 'relative', overflow: 'hidden', width: '100\%', paddingLeft: `${indentPx}px`,
+            <Box key={`folder:${node.path}`}>
+              <Box
+                className="file-explorer-row"
+                draggable onDragStart={(e) => handleDragStart(e, { path: node.path, kind: 'folder' })}
+                onDragEnd={handleDragEnd}
+                onDragOver={(e) => handleFolderDragOver(e, node.path)}
+                onDragLeave={(e) => handleFolderDragLeave(e, node.path)}
+                onDrop={(e) => handleFolderDrop(e, node.path)}
+                style={{
+                  position: 'relative',
+                  maxWidth: '100%',
+                  opacity: isBeingDragged ? 0.5 : 1,
+                  borderRadius: 'var(--radius-2)',
+                  backgroundColor: isDropTarget ? 'var(--iris-a3)' : undefined,
+                  outline: isDropTarget ? '1px solid var(--iris-7)' : undefined,
+                }}
+              >
+                <Button
+                  variant="ghost"
+                  color={isDropTarget ? 'iris' : 'gray'}
+                  size="1"
+                  style={{
+                    maxWidth: '100%',
+                    justifyContent: 'start',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    position: 'relative', overflow: 'hidden', width: '100%', paddingLeft: `${indentPx}px`,
                   }}
                   onClick={() => onToggleFolder(node.path)}
                 >
@@ -325,7 +300,23 @@ export default function WorkspaceFileTree({
 
         return (
           <Box
-            key={`file:${node.path}`} className="file-explorer-row" draggable onDragStart={(e) => handleDragStart(e, { path: node.path, kind: 'file' })} onDragEnd={handleDragEnd} style={{ position: 'relative', maxWidth: '100\%', opacity: isBeingDragged ? 0.5 : 1, }} > <Button variant="ghost" color={isActive ? 'iris' : 'gray'} size="1" style={{ maxWidth: '100\%', justifyContent: 'start', cursor: 'pointer', textAlign: 'left', position: 'relative', overflow: 'hidden', width: '100\%', paddingLeft: `${indentPx + 14}px`,
+            key={`file:${node.path}`}
+            className="file-explorer-row"
+            draggable
+            onDragStart={(e) => handleDragStart(e, { path: node.path, kind: 'file' })}
+            onDragEnd={handleDragEnd}
+            style={{
+              position: 'relative',
+              maxWidth: '100%',
+              opacity: isBeingDragged ? 0.5 : 1,
+            }}
+          >
+            <Button
+              variant="ghost"
+              color={isActive ? 'iris' : 'gray'}
+              size="1"
+              style={{
+                maxWidth: '100%', justifyContent: 'start', cursor: 'pointer', textAlign: 'left', position: 'relative', overflow: 'hidden', width: '100%', paddingLeft: `${indentPx + 14}px`,
                 transition: 'background-color 0.2s ease, color 0.2s ease',
               }}
               onClick={() => onSelectFile(node.path)}
@@ -345,7 +336,6 @@ export default function WorkspaceFileTree({
                 </span>
               </Flex>
             </Button>
-
             <Flex
               className="file-action-buttons"
               gap="1"

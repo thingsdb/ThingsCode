@@ -80,3 +80,77 @@ export function validateWorkspaceRelPath(
 
   return { valid: true, normalized: trimmed, error: null };
 }
+
+export const TICODE_DRAG_MIME = 'application/x-ticode-item';
+
+export interface DraggedTreeItem {
+  path: string;
+  kind: 'file' | 'folder';
+}
+
+
+export type DropEvaluation =
+  | { dest: string; error: null }
+  | { dest: null; error: string | null };
+
+export function evaluateDropDestination(
+  dragged: DraggedTreeItem,
+  targetFolder: string, // '' for workspace root
+  existingFiles: string[],
+  existingFolders: string[]
+): DropEvaluation {
+  const slashIdx = dragged.path.lastIndexOf('/');
+  const basename = slashIdx >= 0 ? dragged.path.slice(slashIdx + 1) : dragged.path;
+  const currentParent = slashIdx >= 0 ? dragged.path.slice(0, slashIdx) : '';
+
+  // Silent no-op when dropped back into its current parent
+  if (currentParent === targetFolder) {
+    return { dest: null, error: null };
+  }
+
+  // Silent no-op when dropping a folder onto itself or its own descendant
+  if (dragged.kind === 'folder' && targetFolder !== '') {
+    const lowerTarget = targetFolder.toLowerCase();
+    const lowerSource = dragged.path.toLowerCase();
+    if (lowerTarget === lowerSource || lowerTarget.startsWith(`${lowerSource}/`)) {
+      return { dest: null, error: null };
+    }
+  }
+
+  const destPath = targetFolder ? `${targetFolder}/${basename}` : basename;
+  const check = validateWorkspaceRelPath(
+    destPath,
+    existingFiles,
+    existingFolders,
+    dragged.path
+  );
+
+  if (!check.valid) {
+    return {
+      dest: null,
+      error:
+        check.error ??
+        `Cannot move "${basename}" to ${targetFolder ? `"${targetFolder}"` : 'workspace root'}: an item with that name already exists.`,
+    };
+  }
+
+  return { dest: check.normalized, error: null };
+}
+
+export function parseDraggedItem(e: React.DragEvent): DraggedTreeItem | null {
+  try {
+    const raw = e.dataTransfer.getData(TICODE_DRAG_MIME);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as DraggedTreeItem;
+    if (
+      parsed &&
+      typeof parsed.path === 'string' &&
+      (parsed.kind === 'file' || parsed.kind === 'folder')
+    ) {
+      return parsed;
+    }
+  } catch {
+    // ignore malformed drag payloads
+  }
+  return null;
+}

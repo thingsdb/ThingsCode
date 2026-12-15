@@ -18,10 +18,10 @@ export function buildWorkspaceTree(
 
   const filteredFiles = query
     ? files.filter(
-        (f) =>
-          f.filename.toLowerCase().includes(query) ||
-          f.content.toLowerCase().includes(query)
-      )
+      (f) =>
+        f.filename.toLowerCase().includes(query) ||
+        f.content.toLowerCase().includes(query)
+    )
     : files;
 
   const filteredFolders = query
