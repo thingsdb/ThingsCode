@@ -1,23 +1,34 @@
 import React, { useState, useRef } from 'react';
 import { Dialog, Flex, Button, TextField, Text, Box } from '@radix-ui/themes';
 import { ExclamationTriangleIcon, Pencil1Icon } from '@radix-ui/react-icons';
+import { validateWorkspaceRelPath } from '../../utils/filePaths';
 
 interface CreateFileDialogProps {
   onOpenChange: (open: boolean) => void;
   existingFiles: string[];
+  existingFolders?: string[];
+  initialFolder?: string;
   onCreate: (filename: string) => void;
 }
 
 export default function CreateFileDialog({
   onOpenChange,
   existingFiles,
+  existingFolders = [],
+  initialFolder = '',
   onCreate,
 }: CreateFileDialogProps) {
-  const [filename, setFilename] = useState(() => {
+  const cleanFolder = initialFolder.replace(/^\/+|\/+$/g, '');
+
+  const [baseName, setBaseName] = useState(() => {
+    const prefix = cleanFolder ? `${cleanFolder}/` : '';
     let n = 0;
     let fn = `Untitled-${n}.ti`;
 
-    while (existingFiles.some((f) => f.toLowerCase() === fn.toLowerCase())) {
+    while (
+      existingFiles.some((f) => f.toLowerCase() === `${prefix}${fn}`.toLowerCase()) ||
+      existingFolders.some((d) => d.toLowerCase() === `${prefix}${fn}`.toLowerCase())
+    ) {
       n++;
       fn = `Untitled-${n}.ti`;
     }
@@ -27,29 +38,34 @@ export default function CreateFileDialog({
 
   const handleInputFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     const inputEl = e.currentTarget;
-    const dotIndex = filename.lastIndexOf('.');
+    const dotIndex = baseName.lastIndexOf('.');
 
     if (dotIndex > 0) {
-      // Selects only the file name prefix, leaving the extension ".ti" unselected
       inputEl.setSelectionRange(0, dotIndex);
     } else {
       inputEl.select();
     }
   };
 
-  // Validation processing rules
-  const trimmedName = filename.trim();
-  const isDuplicate = existingFiles.some(
-    (f) => f.toLowerCase() === trimmedName.toLowerCase()
-  );
-  const isEmpty = trimmedName === '';
-  const isHidden = trimmedName.startsWith('.');
-  const isValid = !isEmpty && !isDuplicate && !isHidden;
+  const trimmedBase = baseName.trim();
+  const hasSlash = trimmedBase.includes('/') || trimmedBase.includes('\\');
+  const candidateFullPath = cleanFolder ? `${cleanFolder}/${trimmedBase}` : trimmedBase;
 
-  const handleSubmit = (e: React.ChangeEvent) => {
+  const validation = validateWorkspaceRelPath(
+    candidateFullPath,
+    existingFiles,
+    existingFolders
+  );
+
+  const error = hasSlash
+    ? 'File name cannot contain "/" or "\\".'
+    : validation.error;
+  const isValid = !hasSlash && validation.valid;
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isValid) {
-      onCreate(trimmedName);
+      onCreate(validation.normalized);
       onOpenChange(false);
     }
   };
@@ -61,14 +77,26 @@ export default function CreateFileDialog({
           Create File
         </Dialog.Title>
         <Dialog.Description size="2" color="gray" mb="4">
-          Enter a new file name:
+          {cleanFolder ? (
+            <>
+              Enter a new file name in{' '}
+              <Text weight="bold" color="gray">
+                {cleanFolder}
+              </Text>
+              :
+            </>
+          ) : (
+            'Enter a new file name:'
+          )}
         </Dialog.Description>
 
         <div ref={containerRef}>
           <form onSubmit={handleSubmit}>
             <TextField.Root
-              value={filename}
-              onChange={(e) => { setFilename(e.target.value); }}
+              value={baseName}
+              onChange={(e) => {
+                setBaseName(e.target.value);
+              }}
               placeholder="filename.ti"
               size="2"
               mb="4"
@@ -80,12 +108,12 @@ export default function CreateFileDialog({
               </TextField.Slot>
             </TextField.Root>
 
-            {isDuplicate && (
+            {error && (
               <Box mb="4">
                 <Flex gap="1" align="center" style={{ color: 'var(--amber-9)' }}>
-                  <ExclamationTriangleIcon width="14" height="14" />
+                  <ExclamationTriangleIcon width="14" height="14" style={{ flexShrink: 0 }} />
                   <Text size="1" weight="medium">
-                    A file named "{trimmedName}" already exists in this workspace.
+                    {error}
                   </Text>
                 </Flex>
               </Box>

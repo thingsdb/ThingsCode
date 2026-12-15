@@ -109,7 +109,7 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 			} else {
 				_ = writeResponse(wsConn, &msg, "OK")
 			}
-		case "FETCH_FILES":
+		case "FETCH_FILES_AND_FOLDERS":
 			var ws Workspace
 			if err := json.Unmarshal(msg.Payload, &ws); err != nil {
 				_ = writeError(wsConn, &msg, err)
@@ -204,6 +204,39 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 				continue
 			}
 			if err := currentSettings.DeleteFile(&deleteFile); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, "OK")
+			}
+		case "CREATE_FOLDER":
+			var createFolder CreateFolder
+			if err := json.Unmarshal(msg.Payload, &createFolder); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if err := currentSettings.CreateFolder(&createFolder); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, "OK")
+			}
+		case "RENAME_FOLDER":
+			var renameFolder RenameFolder
+			if err := json.Unmarshal(msg.Payload, &renameFolder); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if err := currentSettings.RenameFolder(&renameFolder); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, "OK")
+			}
+		case "DELETE_FOLDER":
+			var deleteFolder DeleteFolder
+			if err := json.Unmarshal(msg.Payload, &deleteFolder); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if err := currentSettings.DeleteFolder(&deleteFolder); err != nil {
 				_ = writeError(wsConn, &msg, err)
 			} else {
 				_ = writeResponse(wsConn, &msg, "OK")

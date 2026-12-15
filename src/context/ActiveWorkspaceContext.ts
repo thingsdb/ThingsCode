@@ -5,6 +5,7 @@ import { type DataLensGroup, type DataLensDefinition } from '../types';
 interface ActiveWorkspaceContextType {
   workspace: Workspace;
   files: ProjectFile[];
+  folders: string[];
   rooms: Room[];
   activeFilename: string | null;
   activeContent: string | null;
@@ -30,6 +31,9 @@ interface ActiveWorkspaceContextType {
   createFile: (filename: string) => Promise<void>;
   renameFile: (filename: string, newFilename: string) => Promise<void>;
   deleteFile: (filename: string) => Promise<void>;
+  createFolder: (folder: string) => Promise<void>;
+  renameFolder: (folder: string, newFolder: string) => Promise<void>;
+  deleteFolder: (folder: string) => Promise<void>;
   storeFileContent: (filename: string, newContent: string) => Promise<void>;
   updateQueryVars: (filename: string, newQueryVars: string) => Promise<void>;
   execCode: (filename: string, scope: string, code: string, queryVars: string | null) => Promise<void>;
