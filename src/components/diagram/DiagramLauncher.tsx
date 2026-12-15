@@ -3,9 +3,8 @@ import { IconButton, Tooltip, Flex, Checkbox, Text, Dialog, Button } from '@radi
 import { ComponentInstanceIcon, SymbolIcon } from '@radix-ui/react-icons';
 import { useActiveWorkspaceId, useWebSocket } from '../../hooks';
 import type { Type, Enum } from '../../types';
-import DiagramCanvas from './DiagramCanvas';
-import TypeModal from '../studio/TypeModal';
-import EnumModal from '../studio/EnumModal';
+import { DiagramCanvas } from './';
+import { TypeModal, EnumModal } from '../schema';
 
 interface DiagramLauncherProps {
   scope: string;

@@ -1,7 +1,7 @@
 import { ChevronUpIcon, DragHandleHorizontalIcon } from "@radix-ui/react-icons";
 import { Button, ChevronDownIcon, Flex, SegmentedControl } from "@radix-ui/themes";
 import type { Result, StudioTab } from "../../types";
-import { NodeStatusBadge } from "..";
+import { NodeStatusBadge } from "../common";
 import { useActiveWorkspace, useEvent } from "../../hooks";
 import { useMemo } from "react";
 

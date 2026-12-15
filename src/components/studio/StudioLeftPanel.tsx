@@ -1,6 +1,6 @@
 import { Flex } from '@radix-ui/themes';
-import WorkspaceFilesPanel from './WorkspaceFilesPanel';
-import DataLensesPanel from './DataLensesPanel';
+import { WorkspaceFilesPanel } from '../workspace';
+import { DataLensesPanel } from '../data-lens';
 
 interface StudioLeftPanelProps {
   isCreateOpen: boolean;

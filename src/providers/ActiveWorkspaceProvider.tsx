@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext, useRef, useMemo } from 'react';
 import { useActiveWorkspaceId, useWebSocket, useEvent, useError } from '../hooks';
-import WorkspaceNotFound from '../components/WorkspaceNotFound';
+import WorkspaceNotFound from '../components/workspace/WorkspaceNotFound';
 import { ActiveWorkspaceContext, WorkspaceContext } from '../context';
 import {
   type CopilotProfile,

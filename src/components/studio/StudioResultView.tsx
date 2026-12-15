@@ -4,7 +4,7 @@ import { useActiveWorkspace } from '../../hooks';
 import { useMemo, useState } from 'react';
 import type { Result } from '../../types';
 import { renderTextWithLinks } from '../../utils';
-import CodeEditor from '../CodeEditor';
+import { CodeEditor } from '../common';
 
 export default function StudioResultView() {
   const { activeFile, isExecuting } = useActiveWorkspace();

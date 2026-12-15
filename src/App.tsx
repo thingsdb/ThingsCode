@@ -1,9 +1,8 @@
-import { useActiveWorkspaceId } from './hooks/useActiveWorkspaceId';
-import { ActiveWorkspaceProvider } from './providers/ActiveWorkspaceProvider';
-import WorkspaceLauncher from './components/WorkspaceLauncher';
-import StudioLayout from './components/studio/StudioLayout';
-import ConnectionOverlay from './components/ConnectionOverlay';
-import { NotificationToast } from './components';
+import { useActiveWorkspaceId } from './hooks';
+import { ActiveWorkspaceProvider } from './providers';
+import { WorkspaceLauncher } from './components/workspace';
+import { StudioLayout } from './components/studio';
+import { NotificationToast, ConnectionOverlay } from './components/common';
 import { useError } from './hooks';
 
 export default function App() {
