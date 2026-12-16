@@ -22,8 +22,8 @@ interface ModuleGeneralTabProps {
   module: Module;
   /** Current active scope in the UI, e.g. "@thingsdb", "@node:0", or "//stuff" */
   currentScope?: string;
-  /** Optional node list if not available on workspace; enables single-node restart shortcut */
-  nodes?: Array<{ id: number }>;
+
+  /** Optional refresh module callback */
   onRefreshModule?: () => void;
 }
 
@@ -40,29 +40,17 @@ const SPECIFIC_NODE_SCOPE_RE = /^@(?:node|n):\d+$/;
 export default function ModuleGeneralTab({
   module,
   currentScope,
-  nodes,
   onRefreshModule,
 }: ModuleGeneralTabProps) {
   const { requireCommit, workspace } = useActiveWorkspace();
   const [actionModal, setActionModal] = useState<ActionModalState | null>(null);
 
-  const restartScope = useMemo<string | null>(() => {
+  const restartScope = useMemo<string>(() => {
     if (currentScope && SPECIFIC_NODE_SCOPE_RE.test(currentScope.trim())) {
       return currentScope.trim();
     }
-
-    const availableNodes =
-      nodes ??
-      (workspace as { nodes?: Array<{ id: number }> } | undefined)?.nodes;
-
-    if (availableNodes && availableNodes.length === 1) {
-      return `@node:${availableNodes[0].id}`;
-    }
-
-    return null;
-  }, [currentScope, nodes, workspace]);
-
-  const escapedName = module.name.replace(/'/g, "\\'");
+    return '@node:0';
+  }, [currentScope]);
 
   const openSetScopeModal = () => {
     const suggestedScope =
@@ -77,8 +65,8 @@ export default function ModuleGeneralTab({
       initialCode: [
         `// Restrict module '${module.name}' to a single collection scope (e.g. '//stuff'),`,
         `// or pass nil to allow usage across all scopes:`,
-        ...(module.scope ? [`//   set_module_scope('${escapedName}', nil);`] : []),
-        `set_module_scope('${escapedName}', '${suggestedScope}');`,
+        ...(module.scope ? [`//   set_module_scope('${module.name}', nil);`] : []),
+        `set_module_scope('${module.name}', '${suggestedScope}');`,
       ].join('\n'),
     });
   };
@@ -91,7 +79,7 @@ export default function ModuleGeneralTab({
       requireCommit,
       initialCode: [
         `// Allow module '${module.name}' across all scopes`,
-        `set_module_scope('${escapedName}', nil);`,
+        `set_module_scope('${module.name}', nil);`,
       ].join('\n'),
     });
   };
@@ -104,7 +92,7 @@ export default function ModuleGeneralTab({
       requireCommit,
       initialCode: [
         `// Stops the module, checks for & applies updates, and starts it again`,
-        `refresh_module('${escapedName}');`,
+        `refresh_module('${module.name}');`,
       ].join('\n'),
     });
   };
@@ -118,8 +106,8 @@ export default function ModuleGeneralTab({
       requireCommit: false,
       initialCode: [
         `// Restart module '${module.name}' on ${restartScope}`,
-        `// Tip: To restart on all nodes, run deploy_module('${escapedName}', nil); in @thingsdb`,
-        `restart_module('${escapedName}');`,
+        `// Tip: To restart on all nodes, run deploy_module('${module.name}', nil); in @thingsdb`,
+        `restart_module('${module.name}');`,
       ].join('\n'),
     });
   };

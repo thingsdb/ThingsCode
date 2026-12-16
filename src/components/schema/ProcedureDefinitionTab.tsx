@@ -12,7 +12,6 @@ interface ProcedureDefinitionTabProps {
 }
 
 function buildModProcedureSnippet(procedure: Procedure): string {
-  const escapedName = procedure.name.replace(/'/g, "\\'");
   const rawDef = (procedure.definition ?? '').trim();
 
   // ThingsDB procedure definitions typically include the full closure (e.g. "|x| { ... }").
@@ -26,7 +25,7 @@ function buildModProcedureSnippet(procedure: Procedure): string {
 
   return [
     `// Modify procedure '${procedure.name}'`,
-    `mod_procedure('${escapedName}', ${closureCode});`,
+    `mod_procedure('${procedure.name}', ${closureCode});`,
   ].join('\n');
 }
 

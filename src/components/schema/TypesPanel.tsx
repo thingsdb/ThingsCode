@@ -92,13 +92,12 @@ export default function TypesPanel({ scope }: TypesPanelProps) {
   };
 
   const openDeleteTypeModal = (typeName: string) => {
-    const escapedName = typeName.replace(/'/g, "\\'");
     setActionModal({
       title: `Delete Type '${typeName}'`,
       description: `Delete type '${typeName}' from ${scope} (existing instances convert to untyped things).`,
       initialCode: [
         `// Delete type '${typeName}' (fails if referenced by another Type)`,
-        `del_type('${escapedName}');`,
+        `del_type('${typeName}');`,
       ].join('\n'),
     });
   };

@@ -1,5 +1,7 @@
 export { default as BackupModal } from './BackupModal';
 export { default as BackupsPanel } from './BackupsPanel';
+export { default as CollectionModal } from './CollectionModal';
+export { default as CollectionsPanel } from './CollectionsPanel';
 export { default as CollectionContextPanel } from './CollectionContextPanel';
 export { default as NodeContextPanel } from './NodeContextPanel';
 export { default as NodeCountersPanel } from './NodeCountersPanel';

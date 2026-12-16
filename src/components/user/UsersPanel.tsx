@@ -186,7 +186,7 @@ export default function UsersPanel() {
           }}
         >
           <Text size="1" color="gray">
-            No users found in this scope.
+            No users found.
           </Text>
         </Box>
       )}

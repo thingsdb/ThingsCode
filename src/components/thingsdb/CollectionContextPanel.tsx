@@ -4,6 +4,7 @@ import { ChevronDownIcon, ChevronRightIcon } from '@radix-ui/react-icons';
 import { RoomsPanel, TasksPanel, ThingExplorer } from '../thingsdb';
 import { ProceduresPanel, EnumsPanel, TypesPanel } from '../schema';
 import { HistoryPanel } from '../studio';
+import { ModulesPanel } from '../module';
 
 interface CollectionContextPanelProps {
   scope: string;
@@ -129,6 +130,21 @@ export default function CollectionContextPanel({ scope, requireCommit }: Collect
           {openSection === 'explorer' ? <ChevronDownIcon color="gray" /> : <ChevronRightIcon color="gray" />}
         </Flex>
         {openSection === 'explorer' && <ThingExplorer scope={scope} startThingId={1} />}
+      </Card>
+
+      {/* MODULES */}
+      <Card size="1" variant="ghost" style={{ padding: '15px', backgroundColor: 'var(--gray-2)', borderBottom: '1px solid var(--gray-4)', borderRadius: 0 }}>
+        <Flex
+          align="center"
+          justify="between"
+          py="1"
+          className="cursor-pointer select-none"
+          onClick={() => { toggleSection('modules'); }}
+        >
+          <Text size="2" weight="bold">Modules</Text>
+          {openSection === 'modules' ? <ChevronDownIcon color="gray" /> : <ChevronRightIcon color="gray" />}
+        </Flex>
+        {openSection === 'modules' && <ModulesPanel scope={scope} />}
       </Card>
 
       {/* HISTORY */}

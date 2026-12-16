@@ -107,6 +107,12 @@ func FetchCommit(conn *thingsdb.Conn, scope string, commitId uint64) (*Commit, e
 	return commit, err
 }
 
+func FetchCollections(conn *thingsdb.Conn) ([]*Collection, error) {
+	var collections []*Collection
+	err := conn.QueryInto("/t", "collections_info();", nil, &collections)
+	return collections, err
+}
+
 func FetchUsers(conn *thingsdb.Conn) ([]*User, error) {
 	var users []*User
 	err := conn.QueryInto("/t", "users_info();", nil, &users)

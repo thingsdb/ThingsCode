@@ -191,6 +191,18 @@ export interface Whitelists {
   rooms?: string[];
 }
 
+export interface Collection {
+  name: string;  // Name of the collection
+  collectionId: number;  // Unique Id for the collection
+  anoTypes: number;  // number of stored any types (cache included)
+  commitHistory: 'disabled' | number  // disabled or the number of commits in history
+  createdAt: number;  // UNIX timestamp
+  defaultDeep: number;  // default deep level, 1 is default and strong recommended
+  nextFreeId: number;  // next free Id when will be assigned
+  things: number;  // number of things in the collection
+  timeZone: string;  // e.g. Europe/Amsterdam
+}
+
 export interface User {
   name: string;
   createdAt: number;

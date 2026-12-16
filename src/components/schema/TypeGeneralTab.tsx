@@ -59,19 +59,17 @@ export default function TypeGeneralTab({
   const [actionModal, setActionModal] = useState<ActionModalState | null>(null);
 
   const openRenameTypeModal = () => {
-    const escapedName = tp.name.replace(/'/g, "\\'");
     setActionModal({
       title: `Rename Type '${tp.name}'`,
       description: `Rename type '${tp.name}' in ${scope} (new name must start with an uppercase character).`,
       initialCode: [
         `// Rename type '${tp.name}' (new name cannot start with a-z)`,
-        `rename_type('${escapedName}', '<NEW_TYPE_NAME>');`,
+        `rename_type('${tp.name}', '<NEW_TYPE_NAME>');`,
       ].join('\n'),
     });
   };
 
   const openToggleFlagModal = (flag: FlagAction, currentEnabled: boolean) => {
-    const escapedName = tp.name.replace(/'/g, "\\'");
     const nextValue = !currentEnabled;
     const meta = FLAG_META[flag];
 
@@ -80,7 +78,7 @@ export default function TypeGeneralTab({
       description: meta.description,
       initialCode: [
         `// ${nextValue ? 'Enable' : 'Disable'} ${meta.label} on type '${tp.name}'`,
-        `mod_type('${escapedName}', '${flag}', ${nextValue});`,
+        `mod_type('${tp.name}', '${flag}', ${nextValue});`,
       ].join('\n'),
     });
   };

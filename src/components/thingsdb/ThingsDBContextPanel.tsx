@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card, Flex, Text } from '@radix-ui/themes';
 import { ChevronDownIcon, ChevronRightIcon } from '@radix-ui/react-icons';
-import { TasksPanel } from '../thingsdb';
+import { CollectionsPanel, TasksPanel } from '../thingsdb';
 import { ProceduresPanel } from '../schema';
 import { UsersPanel } from '../user';
 import { HistoryPanel } from '../studio';
@@ -86,6 +86,21 @@ export default function ThingsDBContextPanel({ scope, requireCommit }: ThingsDBC
           {openSection === 'users' ? <ChevronDownIcon color="gray" /> : <ChevronRightIcon color="gray" />}
         </Flex>
         {openSection === 'users' && <UsersPanel />}
+      </Card>
+
+      {/* COLLECTIONS */}
+      <Card size="1" variant="ghost" style={{ padding: '15px', backgroundColor: 'var(--gray-2)', borderBottom: '1px solid var(--gray-4)', borderRadius: 0 }}>
+        <Flex
+          align="center"
+          justify="between"
+          py="1"
+          className="cursor-pointer select-none"
+          onClick={() => { toggleSection('collections'); }}
+        >
+          <Text size="2" weight="bold">Collections</Text>
+          {openSection === 'collections' ? <ChevronDownIcon color="gray" /> : <ChevronRightIcon color="gray" />}
+        </Flex>
+        {openSection === 'collections' && <CollectionsPanel />}
       </Card>
 
       {/* MODULES */}
