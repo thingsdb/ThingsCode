@@ -78,8 +78,8 @@ export default function CollectionsPanel() {
       title: `Delete Collection ${collectionName}`,
       description: `Permanently delete collection ${collectionName}`,
       initialCode: [
-        `// Uncomment the line below to permanently delete collection ${collectionName}`,
-        `// del_collection(${collectionName});`,
+        `// Uncomment the line below to permanently delete collection '${collectionName}'`,
+        `// del_collection('${collectionName}');`,
       ].join('\n'),
     });
   };
