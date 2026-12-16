@@ -90,13 +90,12 @@ export default function EnumsPanel({ scope }: EnumsPanelProps) {
   };
 
   const openDeleteEnumModal = (enumName: string) => {
-    const escapedName = enumName.replace(/'/g, "\\'");
     setActionModal({
       title: `Delete Enum '${enumName}'`,
       description: `Delete enumerator type '${enumName}' from ${scope} (fails if still referenced by a Type or active member).`,
       initialCode: [
         `// Delete enum '${enumName}'`,
-        `del_enum('${escapedName}');`,
+        `del_enum('${enumName}');`,
       ].join('\n'),
     });
   };

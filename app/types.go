@@ -372,6 +372,19 @@ type Type struct {
 	Row []string `msgpack:"row,omitempty" json:"row,omitempty"`
 }
 
+type Collection struct {
+
+	Name string `msgpack:"name" json:"name"`
+	CollectionId uint64 `msgpack:"collection_id" json:"collectionId"`
+	AnoTypes uint64 `msgpack:"ano_types" json:"anoTypes"`
+	CommitHistory any `msgpack:"commit_history" json:"commitHistory"`
+	CreatedAt uint64 `msgpack:"created_at" json:"createdAt"`
+	DefaultDeep uint64 `msgpack:"default_deep" json:"defaultDeep"`
+	NextFreeId uint64 `msgpack:"next_free_id" json:"nextFreeId"`
+	Things uint64 `msgpack:"things" json:"things"`
+	TimeZone string `msgpack:"time_zone" json:"timeZone"`
+}
+
 type User struct {
 	Name        string `msgpack:"name" json:"name"`
 	CreatedAt   uint64 `msgpack:"created_at" json:"createdAt"`

@@ -450,6 +450,17 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 			} else {
 				_ = writeResponse(wsConn, &msg, res)
 			}
+		case "FETCH_COLLECTIONS":
+			var wsId WorkspaceID
+			if err := json.Unmarshal(msg.Payload, &wsId); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.FetchCollections(&wsId, wsConn); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
 		case "FETCH_USERS":
 			var wsId WorkspaceID
 			if err := json.Unmarshal(msg.Payload, &wsId); err != nil {

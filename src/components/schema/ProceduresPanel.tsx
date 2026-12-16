@@ -93,13 +93,12 @@ export default function ProceduresPanel({ scope }: ProceduresPanelProps) {
   };
 
   const openDeleteProcedureModal = (procedureName: string) => {
-    const escapedName = procedureName.replace(/'/g, "\\'");
     setActionModal({
       title: `Delete Procedure '${procedureName}'`,
       description: `Permanently delete procedure '${procedureName}' from ${scope}.`,
       initialCode: [
         `// Delete procedure '${procedureName}'`,
-        `del_procedure('${escapedName}');`,
+        `del_procedure('${procedureName}');`,
       ].join('\n'),
     });
   };

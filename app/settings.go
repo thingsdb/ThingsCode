@@ -1158,6 +1158,20 @@ func (s *Settings) FetchCommit(c *CommitReq, wsConn *websocket.Conn) (*Commit, e
 	return FetchCommit(conn, c.Scope, c.CommitID)
 }
 
+func (s *Settings) FetchCollections(c *WorkspaceID, wsConn *websocket.Conn) ([]*Collection, error) {
+	w, err := s.getWorkspace(c.ID)
+	if err != nil {
+		return nil, err
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	conn, err := s.getConn(w, wsConn)
+	if err != nil {
+		return nil, err
+	}
+	return FetchCollections(conn)
+}
+
 func (s *Settings) FetchUsers(c *WorkspaceID, wsConn *websocket.Conn) ([]*User, error) {
 	w, err := s.getWorkspace(c.ID)
 	if err != nil {

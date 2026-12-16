@@ -74,13 +74,12 @@ export default function ModulesPanel({ scope }: ModulesPanelProps) {
   };
 
   const openDeleteModuleModal = (moduleName: string) => {
-    const escapedName = moduleName.replace(/'/g, "\\'");
     setActionModal({
       title: `Delete Module '${moduleName}'`,
       description: `Unregister module '${moduleName}' and send SIGTERM to its process.`,
       initialCode: [
         `// Delete module '${moduleName}' (sends SIGTERM and may cancel running futures)`,
-        `del_module('${escapedName}');`,
+        `del_module('${moduleName}');`,
       ].join('\n'),
     });
   };
