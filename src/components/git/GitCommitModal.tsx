@@ -83,7 +83,7 @@ export default function GitCommitModal({
 
   return (
     <Dialog.Root open={true} onOpenChange={onOpenChange}>
-      <Dialog.Content style={{ maxWidth: 460, padding: '20px' }}>
+      <Dialog.Content style={{ maxWidth: 520, padding: '20px' }}>
         <Dialog.Title size="3" mb="1">
           Commit Changes
         </Dialog.Title>
