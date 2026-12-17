@@ -10,7 +10,7 @@ interface AboutModalProps {
 
 export default function AboutModal({ isOpen, onOpenChange }: AboutModalProps) {
   const { appearance } = useTheme();
-  const appVersion = version || '1.3.1';
+  const appVersion = version || '1.4.0';
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={onOpenChange}>
