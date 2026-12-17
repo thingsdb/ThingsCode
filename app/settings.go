@@ -1602,3 +1602,163 @@ func (s *Settings) DeleteLensGroup(id string, groupId string) error {
 	}
 	return s.Save()
 }
+
+func (s *Settings) GitStatus(u *WorkspaceID) (GitStatus, error) {
+	w, err := s.getWorkspace(u.ID)
+	if err != nil {
+		return GitStatus{}, err
+	}
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return GitStatus{}, err
+	}
+	return GetGitStatus(workPath)
+}
+
+func (s *Settings) GitInit(u *GitInitReq) (GitStatus, error) {
+	w, err := s.getWorkspace(u.ID)
+	if err != nil {
+		return GitStatus{}, err
+	}
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return GitStatus{}, err
+	}
+
+	if _, err := runGit(workPath, "init", "-b", "main"); err != nil {
+		return GitStatus{}, err
+	}
+
+	remoteURL := strings.TrimSpace(u.RemoteURL)
+	if remoteURL != "" {
+		_, _ = runGit(workPath, "remote", "remove", "origin")
+		if _, err := runGit(workPath, "remote", "add", "origin", remoteURL); err != nil {
+			return GitStatus{}, err
+		}
+
+		// Match the remote's default branch (e.g. main, master, develop)
+		if defaultBranch := detectRemoteDefaultBranch(workPath); defaultBranch != "" {
+			if _, err := runGit(workPath, "fetch", "origin", defaultBranch); err != nil {
+				return GitStatus{}, err
+			}
+			// Checks out the remote branch and sets upstream tracking automatically
+			if _, err := runGit(workPath, "checkout", "-B", defaultBranch, "--track", "origin/"+defaultBranch); err != nil {
+				return GitStatus{}, err
+			}
+		} else {
+			// Remote exists but is empty (no commits yet)
+			_ = ensureGitIgnore(workPath)
+			_ = ensureStarterFile(workPath)
+		}
+	} else {
+		_ = ensureGitIgnore(workPath)
+		_ = ensureStarterFile(workPath)
+	}
+
+	return GetGitStatus(workPath)
+}
+
+func (s *Settings) GitCommit(u *GitCommitReq) (GitStatus, error) {
+	w, err := s.getWorkspace(u.ID)
+	if err != nil {
+		return GitStatus{}, err
+	}
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return GitStatus{}, err
+	}
+	if strings.TrimSpace(u.Message) == "" {
+		return GitStatus{}, fmt.Errorf("commit message cannot be empty")
+	}
+	_ = ensureGitIgnore(workPath)
+	if _, err := runGit(workPath, "add", "-A"); err != nil {
+		return GitStatus{}, err
+	}
+	if _, err := runGit(workPath, "commit", "-m", strings.TrimSpace(u.Message)); err != nil {
+		return GitStatus{}, err
+	}
+	return GetGitStatus(workPath)
+}
+
+func (s *Settings) GitPull(u *WorkspaceID) (GitStatus, error) {
+	w, err := s.getWorkspace(u.ID)
+	if err != nil {
+		return GitStatus{}, err
+	}
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return GitStatus{}, err
+	}
+
+	// Check if current branch has an upstream tracking branch
+	if _, err := runGit(workPath, "rev-parse", "--abbrev-ref", "@{u}"); err != nil {
+		branch, bErr := runGit(workPath, "branch", "--show-current")
+		if bErr != nil || branch == "" {
+			return GitStatus{}, fmt.Errorf("cannot determine current branch to pull")
+		}
+		if _, err := runGit(workPath, "pull", "origin", branch); err != nil {
+			return GitStatus{}, err
+		}
+		return GetGitStatus(workPath)
+	}
+
+	if _, err := runGit(workPath, "pull"); err != nil {
+		return GitStatus{}, err
+	}
+	return GetGitStatus(workPath)
+}
+
+func (s *Settings) GitPush(u *WorkspaceID) (GitStatus, error) {
+	w, err := s.getWorkspace(u.ID)
+	if err != nil {
+		return GitStatus{}, err
+	}
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return GitStatus{}, err
+	}
+
+	// Check if current branch has an upstream tracking branch
+	if _, err := runGit(workPath, "rev-parse", "--abbrev-ref", "@{u}"); err != nil {
+		branch, bErr := runGit(workPath, "branch", "--show-current")
+		if bErr != nil || branch == "" {
+			return GitStatus{}, fmt.Errorf("cannot determine current branch to set upstream")
+		}
+		if _, err := runGit(workPath, "push", "-u", "origin", branch); err != nil {
+			return GitStatus{}, err
+		}
+		return GetGitStatus(workPath)
+	}
+
+	if _, err := runGit(workPath, "push"); err != nil {
+		return GitStatus{}, err
+	}
+	return GetGitStatus(workPath)
+}
+
+func (s *Settings) GitCheckout(u *GitCheckoutReq) (GitStatus, error) {
+	w, err := s.getWorkspace(u.ID)
+	if err != nil {
+		return GitStatus{}, err
+	}
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return GitStatus{}, err
+	}
+
+	branch := strings.TrimSpace(u.Branch)
+	if branch == "" {
+		return GitStatus{}, fmt.Errorf("branch name cannot be empty")
+	}
+
+	if u.Create {
+		if _, err := runGit(workPath, "checkout", "-b", branch); err != nil {
+			return GitStatus{}, err
+		}
+	} else {
+		if _, err := runGit(workPath, "checkout", branch); err != nil {
+			return GitStatus{}, err
+		}
+	}
+	return GetGitStatus(workPath)
+}

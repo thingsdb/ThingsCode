@@ -618,7 +618,72 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 			} else {
 				_ = writeResponse(wsConn, &msg, nil)
 			}
-
+		case "GIT_STATUS":
+			var wsId WorkspaceID
+			if err := json.Unmarshal(msg.Payload, &wsId); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.GitStatus(&wsId); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+		case "GIT_INIT":
+			var gitInit GitInitReq
+			if err := json.Unmarshal(msg.Payload, &gitInit); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.GitInit(&gitInit); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+		case "GIT_COMMIT":
+			var gitCommit GitCommitReq
+			if err := json.Unmarshal(msg.Payload, &gitCommit); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.GitCommit(&gitCommit); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+		case "GIT_PULL":
+			var wsId WorkspaceID
+			if err := json.Unmarshal(msg.Payload, &wsId); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.GitPull(&wsId); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+		case "GIT_PUSH":
+			var wsId WorkspaceID
+			if err := json.Unmarshal(msg.Payload, &wsId); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.GitPush(&wsId); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+		case "GIT_CHECKOUT":
+			var gitCheckOut GitCheckoutReq
+			if err := json.Unmarshal(msg.Payload, &gitCheckOut); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.GitCheckout(&gitCheckOut); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
 		default:
 			_ = writeError(wsConn, &msg, fmt.Errorf("unknown msg Type: %s", msg.Type))
 		}

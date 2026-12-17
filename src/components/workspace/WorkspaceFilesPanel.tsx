@@ -16,10 +16,13 @@ import CreateFileDialog from './CreateFileDialog';
 import CreateFolderDialog from './CreateFolderDialog';
 import WorkspaceFileTree from './WorkspaceFileTree';
 import { evaluateDropDestination, parseDraggedItem, TICODE_DRAG_MIME, type DraggedTreeItem } from '../../utils/filePaths';
+import { GitCommitModal, GitInitModal, GitNewBranchModal, GitStatusBar } from '../git';
 
 export interface WorkspaceFilesPanelProps {
   isCreateOpen: boolean;
   setIsCreateOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  isGitInitOpen: boolean;
+  setIsGitInitOpen: React.Dispatch<React.SetStateAction<boolean>>;
   defaultExpanded?: boolean;
 }
 
@@ -37,12 +40,16 @@ function NewFolderIcon() {
 export default function WorkspaceFilesPanel({
   isCreateOpen,
   setIsCreateOpen,
+  isGitInitOpen,
+  setIsGitInitOpen,
   defaultExpanded = true,
 }: WorkspaceFilesPanelProps) {
   const {
     workspace,
     files,
     folders,
+    gitStatus,
+    gitBusy,
     loading,
     activeFilename,
     refreshFiles,
@@ -53,11 +60,19 @@ export default function WorkspaceFilesPanel({
     renameFolder,
     deleteFolder,
     setActiveFile,
+    refreshGitStatus,
+    gitInit,
+    gitCommit,
+    gitPull,
+    gitPush,
+    gitCheckout,
   } = useActiveWorkspace();
 
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [isCommitOpen, setIsCommitOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isNewBranchOpen, setIsNewBranchOpen] = useState(false);
   const { setErrorMessage } = useError();
 
   // Drag-and-drop state
@@ -125,6 +140,25 @@ export default function WorkspaceFilesPanel({
   }, [expandedFolders, activeFilename, searchQuery, autoExpandPaths]);
 
   const existingFiles = useMemo(() => files.map((f) => f.filename), [files]);
+
+  const { gitStatusMap, dirtyFolders } = useMemo(() => {
+    const statusMap = new Map<string, string>();
+    const dirty = new Set<string>();
+
+    if (gitStatus?.isRepo && gitStatus.files.length > 0) {
+      for (const file of gitStatus.files) {
+        statusMap.set(file.path, file.status);
+
+        // Mark every ancestor folder as having uncommitted changes
+        const parts = file.path.split('/');
+        for (let i = 1; i < parts.length; i++) {
+          dirty.add(parts.slice(0, i).join('/'));
+        }
+      }
+    }
+
+    return { gitStatusMap: statusMap, dirtyFolders: dirty };
+  }, [gitStatus]);
 
   const handleToggleFolder = (folderPath: string) => {
     setExpandedFolders((prev) => {
@@ -424,6 +458,8 @@ export default function WorkspaceFilesPanel({
                       expandedFolders={effectiveExpandedFolders}
                       existingFiles={existingFiles}
                       existingFolders={folders}
+                      gitStatusMap={gitStatusMap}
+                      dirtyFolders={dirtyFolders}
                       onToggleFolder={handleToggleFolder}
                       onSelectFile={(filename) => setActiveFile(filename)}
                       onCreateFileInFolder={handleCreateFileInFolder}
@@ -454,9 +490,48 @@ export default function WorkspaceFilesPanel({
                 </Flex>
               </ScrollArea>
             </Box>
+            <GitStatusBar
+              status={gitStatus}
+              busy={gitBusy}
+              onRefresh={refreshGitStatus}
+              onInit={() => setIsGitInitOpen(true)}
+              onOpenCommit={() => setIsCommitOpen(true)}
+              onOpenNewBranch={() => setIsNewBranchOpen(true)}
+              onCheckout={(branch) => void gitCheckout(branch, false)}
+              onPull={gitPull}
+              onPush={gitPush}
+            />
           </>
         )}
       </Flex>
+
+      {isNewBranchOpen && gitStatus && (
+        <GitNewBranchModal
+          onOpenChange={setIsNewBranchOpen}
+          currentBranch={gitStatus.branch || 'main'}
+          existingBranches={gitStatus.branches ?? []}
+          busy={gitBusy}
+          onCreate={(branch) => void gitCheckout(branch, true)}
+        />
+      )}
+
+      {isGitInitOpen && (
+        <GitInitModal
+          onOpenChange={setIsGitInitOpen}
+          busy={gitBusy}
+          onInit={(remoteUrl) => void gitInit(remoteUrl)}
+        />
+      )}
+
+      {isCommitOpen && gitStatus && (
+        <GitCommitModal
+          onOpenChange={setIsCommitOpen}
+          files={gitStatus.files}
+          hasRemote={Boolean(gitStatus.remoteUrl)}
+          busy={gitBusy}
+          onCommit={gitCommit}
+        />
+      )}
 
       {isCreateOpen && (
         <CreateFileDialog

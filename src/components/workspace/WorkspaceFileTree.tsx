@@ -20,6 +20,8 @@ export interface WorkspaceFileTreeProps {
   expandedFolders: Set<string>;
   existingFiles: string[];
   existingFolders: string[];
+  gitStatusMap?: Map<string, string>;
+  dirtyFolders?: Set<string>;
   onToggleFolder: (folderPath: string) => void;
   onSelectFile: (filename: string) => void;
   onCreateFileInFolder: (folderPath: string) => void;
@@ -32,6 +34,16 @@ export interface WorkspaceFileTreeProps {
   setDraggedItem?: (item: DraggedTreeItem | null) => void;
   dragOverFolder?: string | null;
   setDragOverFolder?: (folderPath: string | null) => void;
+}
+
+function getGitBadge(status?: string): { label: string; color: string; title: string } | null {
+  if (!status) return null;
+  if (status === '??') return { label: 'U', color: 'var(--green-10)', title: 'Untracked' };
+  if (status.includes('A')) return { label: 'A', color: 'var(--green-10)', title: 'Added' };
+  if (status.includes('D')) return { label: 'D', color: 'var(--red-10)', title: 'Deleted' };
+  if (status.includes('R')) return { label: 'R', color: 'var(--blue-10)', title: 'Renamed' };
+  if (status.includes('M')) return { label: 'M', color: 'var(--amber-10)', title: 'Modified' };
+  return { label: status.charAt(0), color: 'var(--gray-10)', title: status };
 }
 
 function FolderGlyph({ open }: { open: boolean }) {
@@ -65,6 +77,8 @@ export default function WorkspaceFileTree({
   expandedFolders,
   existingFiles,
   existingFolders,
+  gitStatusMap,
+  dirtyFolders,
   onToggleFolder,
   onSelectFile,
   onCreateFileInFolder,
@@ -213,6 +227,23 @@ export default function WorkspaceFileTree({
                     >
                       {node.name}
                     </span>
+                    {dirtyFolders?.has(node.path) && (
+                      <span
+                        className="git-status-badge"
+                        title="Contains uncommitted changes"
+                        style={{
+                          position: 'absolute',
+                          right: '8px',
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          width: '6px',
+                          height: '6px',
+                          borderRadius: '50%',
+                          backgroundColor: 'var(--amber-9)',
+                          pointerEvents: 'none',
+                        }}
+                      />
+                    )}
                   </Flex>
                 </Button>
 
@@ -278,6 +309,8 @@ export default function WorkspaceFileTree({
                   expandedFolders={expandedFolders}
                   existingFiles={existingFiles}
                   existingFolders={existingFolders}
+                  gitStatusMap={gitStatusMap}
+                  dirtyFolders={dirtyFolders}
                   onToggleFolder={onToggleFolder}
                   onSelectFile={onSelectFile}
                   onCreateFileInFolder={onCreateFileInFolder}
@@ -316,24 +349,56 @@ export default function WorkspaceFileTree({
               color={isActive ? 'iris' : 'gray'}
               size="1"
               style={{
-                maxWidth: '100%', justifyContent: 'start', cursor: 'pointer', textAlign: 'left', position: 'relative', overflow: 'hidden', width: '100%', paddingLeft: `${indentPx + 14}px`,
+                boxSizing: 'border-box',
+                width: '100%',
+                maxWidth: '100%',
+                justifyContent: 'start',
+                cursor: 'pointer',
+                textAlign: 'left',
+                position: 'relative',
+                overflow: 'hidden',
+                paddingLeft: `${indentPx + 14}px`,
+                paddingRight: '8px',
+                margin: 0,
                 transition: 'background-color 0.2s ease, color 0.2s ease',
               }}
               onClick={() => onSelectFile(node.path)}
             >
-              <Flex align="center" gap="2" style={{ overflow: 'hidden' }}>
+              <Flex align="center" gap="2" style={{ width: '100%', overflow: 'hidden' }}>
                 <FileIcon width="12" height="12" style={{ flexShrink: 0 }} />
                 <span
                   style={{
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
-                    maxWidth: '100%',
-                    paddingRight: '50px',
+                    flex: '1 1 auto',
+                    minWidth: 0,
+                    paddingRight: '8px',
                   }}
                 >
                   {node.name}
                 </span>
+                {(() => {
+                  const badge = getGitBadge(gitStatusMap?.get(node.path));
+                  if (!badge) return null;
+                  return (
+                    <span
+                      className="git-status-badge"
+                      title={badge.title}
+                      style={{
+                        flexShrink: 0,
+                        marginLeft: 'auto',
+                        // marginRight: 'px',
+                        fontSize: '10px',
+                        fontWeight: 600,
+                        lineHeight: 1,
+                        color: badge.color,
+                      }}
+                    >
+                      {badge.label}
+                    </span>
+                  );
+                })()}
               </Flex>
             </Button>
             <Flex
