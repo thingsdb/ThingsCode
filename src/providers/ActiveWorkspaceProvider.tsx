@@ -100,7 +100,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
 
         setFiles(_files);
         setFolders(_folders ?? []);
-        setGitStatus(_gitStatus)
+        setGitStatus(_gitStatus);
         setScopes(_scopes);
         setFileScopes(_fileScopes);
         setRooms(_rooms);

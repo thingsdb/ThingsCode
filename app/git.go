@@ -147,9 +147,9 @@ func GetGitStatus(workPath string) (GitStatus, error) {
 					for part := range strings.SplitSeq(meta, ",") {
 						part = strings.TrimSpace(part)
 						if ahead, ok := strings.CutPrefix(part, "ahead "); ok {
-							fmt.Sscanf(ahead, "%d", &status.Ahead)
+							_, _ = fmt.Sscanf(ahead, "%d", &status.Ahead)
 						} else if behind, ok := strings.CutPrefix(part, "behind "); ok {
-							fmt.Sscanf(behind, "%d", &status.Behind)
+							_, _ = fmt.Sscanf(behind, "%d", &status.Behind)
 						}
 					}
 				}
