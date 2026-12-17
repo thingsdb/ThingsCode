@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"syscall"
@@ -23,6 +24,33 @@ import (
 //go:embed dist
 var webContent embed.FS
 
+func OpenAppWindow(url, profileDir string) (*exec.Cmd, error) {
+	candidates := []string{
+		"google-chrome",
+		"chromium",
+		"chromium-browser",
+		"microsoft-edge",
+		"brave-browser",
+	}
+
+	for _, bin := range candidates {
+		if path, err := exec.LookPath(bin); err == nil {
+			cmd := exec.Command(
+				path,
+				"--app="+url,
+				"--start-maximized",
+				"--user-data-dir="+profileDir,
+			)
+			if err := cmd.Start(); err != nil {
+				return nil, err
+			}
+			return cmd, nil
+		}
+	}
+
+	return nil, errors.New("no supported Chromium-based browser found in PATH")
+}
+
 func main() {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
@@ -33,7 +61,8 @@ func main() {
 	settingsFilePtr := flag.String("settings-file", defaultSettingsPath, "Path to the settings JSON file")
 	httpPortPtr := flag.Uint("port", 6213, "Specific port for the HTTP webserver")
 	bindAll := flag.Bool("bind-all", false, "Bind to all network interfaces instead of just localhost")
-	disableOpenBrowser := flag.Bool("disable-open-browser", false, "Disable opening ThingsCode in your default browser")
+	disableOpenBrowser := flag.Bool("disable-open-browser", false, "Disable opening ThingsCode automatically")
+	cmdBrowser := flag.Bool("browser", false, "Open ThingsCode in your default browser instead of a dedicated window")
 	cmdInstall := flag.Bool("install", false, "Install ThingsCode")
 	cmdVersion := flag.Bool("version", false, "Print version and exit")
 
@@ -41,7 +70,11 @@ func main() {
 	flag.Parse()
 
 	if *cmdInstall {
-		install.Install()
+		iconData, err := webContent.ReadFile("dist/images/logo_in_frame.svg")
+		if err != nil {
+			log.Printf("Failed to read icon data: %v\n", err)
+		}
+		install.Install(iconData)
 		os.Exit(0)
 	}
 
@@ -89,9 +122,27 @@ func main() {
 
 	go func() {
 		log.Printf("Server starting on :%d\n", *httpPortPtr)
+		profileDir := filepath.Join(filepath.Dir(settingsFile), "browser-profile")
+		url := fmt.Sprintf("http://localhost:%d/", *httpPortPtr)
+
 		if !*disableOpenBrowser {
 			go func() {
-				_ = app.OpenUrl(fmt.Sprintf("http://localhost:%d/", *httpPortPtr))
+				if *cmdBrowser {
+					_ = app.OpenUrl(url)
+					return
+				}
+
+				cmd, err := OpenAppWindow(url, profileDir)
+				if err != nil {
+					log.Printf("Could not open dedicated window (%v). Falling back to default browser.\n", err)
+					_ = app.OpenUrl(url)
+					return
+				}
+
+				// Only runs when OpenAppWindow succeeded, close app on exit
+				_ = cmd.Wait()
+				log.Println("Desktop window closed.")
+				shutdownChan <- os.Interrupt
 			}()
 		}
 
