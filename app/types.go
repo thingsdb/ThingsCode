@@ -532,8 +532,9 @@ type WorkspaceFilesAndFolders struct {
 }
 
 type GitCommitReq struct {
-	ID      string `json:"id"` // Workspace ID
-	Message string `json:"message"`
+	ID      string   `json:"id"` // Workspace ID
+	Message string   `json:"message"`
+	Files   []string `json:"files,omitempty"`
 }
 
 type GitCheckoutReq struct {

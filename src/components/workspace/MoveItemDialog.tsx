@@ -55,7 +55,7 @@ export default function MoveItemDialog({
   );
   const isValid = !isUnchanged && validation.valid;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isValid) {
       onMove(itemPath, validation.normalized);

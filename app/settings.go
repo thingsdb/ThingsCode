@@ -1667,16 +1667,30 @@ func (s *Settings) GitCommit(u *GitCommitReq) (GitStatus, error) {
 	if err != nil {
 		return GitStatus{}, err
 	}
-	if strings.TrimSpace(u.Message) == "" {
+
+	msg := strings.TrimSpace(u.Message)
+	if msg == "" {
 		return GitStatus{}, fmt.Errorf("commit message cannot be empty")
 	}
+
 	_ = ensureGitIgnore(workPath)
-	if _, err := runGit(workPath, "add", "-A"); err != nil {
+
+	if len(u.Files) > 0 {
+		// Unstage anything previously staged so only the checked files are committed
+		_, _ = runGit(workPath, "reset", "HEAD")
+
+		args := append([]string{"add", "-A", "--"}, u.Files...)
+		if _, err := runGit(workPath, args...); err != nil {
+			return GitStatus{}, err
+		}
+	} else {
+		return GitStatus{}, fmt.Errorf("no files selected to commit")
+	}
+
+	if _, err := runGit(workPath, "commit", "-m", msg); err != nil {
 		return GitStatus{}, err
 	}
-	if _, err := runGit(workPath, "commit", "-m", strings.TrimSpace(u.Message)); err != nil {
-		return GitStatus{}, err
-	}
+
 	return GetGitStatus(workPath)
 }
 

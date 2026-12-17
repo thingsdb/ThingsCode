@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { Dialog, Flex, Button, TextArea, Text, Box, ScrollArea, Badge } from '@radix-ui/themes';
+import {
+  Dialog,
+  Flex,
+  Button,
+  TextArea,
+  Text,
+  Box,
+  ScrollArea,
+  Badge,
+  Checkbox,
+} from '@radix-ui/themes';
 import type { GitFileStatus } from '../../types';
 
 export interface GitCommitModalProps {
@@ -7,7 +17,7 @@ export interface GitCommitModalProps {
   files: GitFileStatus[];
   hasRemote: boolean;
   busy: boolean;
-  onCommit: (message: string, pushAfter: boolean) => void;
+  onCommit: (message: string, files: string[], pushAfter: boolean) => void;
 }
 
 function getStatusBadge(status: string): { label: string; color: 'amber' | 'green' | 'red' | 'blue' | 'gray' } {
@@ -34,16 +44,39 @@ export default function GitCommitModal({
   onCommit,
 }: GitCommitModalProps) {
   const [message, setMessage] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(
+    () => new Set(files.map((f) => f.path))
+  );
+
   const trimmed = message.trim();
-  const isValid = trimmed.length > 0 && files.length > 0 && !busy;
+  const isValid = trimmed.length > 0 && selected.size > 0 && !busy;
+
+  const allSelected = files.length > 0 && selected.size === files.length;
+  const someSelected = selected.size > 0 && selected.size < files.length;
+
+  const toggleAll = () => {
+    setSelected(allSelected ? new Set() : new Set(files.map((f) => f.path)));
+  };
+
+  const toggleFile = (path: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(path)) {
+        next.delete(path);
+      } else {
+        next.add(path);
+      }
+      return next;
+    });
+  };
 
   const submitCommit = (pushAfter: boolean) => {
     if (!isValid) return;
-    onCommit(trimmed, pushAfter);
+    onCommit(trimmed, Array.from(selected), pushAfter);
     onOpenChange(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     submitCommit(false);
   };
@@ -55,7 +88,7 @@ export default function GitCommitModal({
           Commit Changes
         </Dialog.Title>
         <Dialog.Description size="2" color="gray" mb="3">
-          {files.length} changed file{files.length === 1 ? '' : 's'} will be staged and committed:
+          {selected.size} of {files.length} changed file{files.length === 1 ? '' : 's'} will be staged and committed:
         </Dialog.Description>
 
         <Box
@@ -64,30 +97,78 @@ export default function GitCommitModal({
             border: '1px solid var(--gray-4)',
             borderRadius: 'var(--radius-2)',
             backgroundColor: 'var(--gray-2)',
-            maxHeight: '160px',
             overflow: 'hidden',
           }}
         >
+          {/* Select All / None Header */}
+          <Flex
+            align="center"
+            justify="between"
+            px="2"
+            py="1"
+            style={{
+              borderBottom: '1px solid var(--gray-4)',
+              backgroundColor: 'var(--gray-3)',
+            }}
+          >
+            <Text as="label" size="1" color="gray" style={{ cursor: 'pointer' }}>
+              <Flex align="center" gap="2">
+                <Checkbox
+                  size="1"
+                  checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                  onCheckedChange={toggleAll}
+                />
+                {allSelected ? 'Deselect all' : 'Select all'}
+              </Flex>
+            </Text>
+            <Text size="1" color="gray">
+              {selected.size} / {files.length}
+            </Text>
+          </Flex>
+
           <ScrollArea type="auto" style={{ maxHeight: '160px' }}>
             <Flex direction="column" p="2" gap="1">
               {files.map((file) => {
                 const badge = getStatusBadge(file.status);
+                const isChecked = selected.has(file.path);
                 return (
-                  <Flex key={file.path} align="center" justify="between" gap="2">
-                    <Text
-                      size="1"
-                      style={{
-                        fontFamily: 'var(--code-font-family)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {file.path}
-                    </Text>
-                    <Badge size="1" color={badge.color} variant="soft" style={{ flexShrink: 0 }}>
-                      {badge.label}
-                    </Badge>
+                  <Flex
+                    key={file.path}
+                    asChild
+                    align="center"
+                    justify="between"
+                    gap="2"
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <label>
+                      <Flex align="center" gap="2" style={{ minWidth: 0 }}>
+                        <Checkbox
+                          size="1"
+                          checked={isChecked}
+                          onCheckedChange={() => toggleFile(file.path)}
+                        />
+                        <Text
+                          size="1"
+                          color={isChecked ? undefined : 'gray'}
+                          style={{
+                            fontFamily: 'var(--code-font-family)',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {file.path}
+                        </Text>
+                      </Flex>
+                      <Badge
+                        size="1"
+                        color={isChecked ? badge.color : 'gray'}
+                        variant="soft"
+                        style={{ flexShrink: 0 }}
+                      >
+                        {badge.label}
+                      </Badge>
+                    </label>
                   </Flex>
                 );
               })}

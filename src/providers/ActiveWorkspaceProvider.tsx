@@ -669,25 +669,28 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     }
   };
 
-  const gitCommit = async (message: string, pushAfter = false) => {
+  const gitCommit = async (
+    message: string,
+    files: string[],
+    pushAfter = false
+  ) => {
     setGitBusy(true);
     try {
-      const status = await emit<GitStatus>('GIT_COMMIT', {
+      let status = await emit<GitStatus>('GIT_COMMIT', {
         id: currentWorkspace.id,
         message,
+        files,
       });
-      setGitStatus(status);
-
       if (pushAfter) {
-        const pushedStatus = await emit<GitStatus>('GIT_PUSH', {
+        status = await emit<GitStatus>('GIT_PUSH', {
           id: currentWorkspace.id,
         });
-        setGitStatus(pushedStatus);
       }
+      setGitStatus(status);
     } catch (err: unknown) {
       console.error('Failed to commit changes:', err);
-      const errMessage = errStr(err, 'Failed to commit changes.');
-      setErrorMessage(errMessage);
+      const msg = errStr(err, 'Failed to commit changes.');
+      setErrorMessage(msg);
     } finally {
       setGitBusy(false);
     }

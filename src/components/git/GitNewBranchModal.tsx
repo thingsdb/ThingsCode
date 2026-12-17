@@ -23,7 +23,7 @@ export default function GitNewBranchModal({
   const alreadyExists = existingBranches.includes(trimmed);
   const isValid = trimmed.length > 0 && !hasSpaces && !alreadyExists && !busy;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isValid) return;
     onCreate(trimmed);

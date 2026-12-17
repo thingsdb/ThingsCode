@@ -62,7 +62,7 @@ export default function CreateFileDialog({
     : validation.error;
   const isValid = !hasSlash && validation.valid;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isValid) {
       onCreate(validation.normalized);

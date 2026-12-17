@@ -15,7 +15,7 @@ export default function GitInitModal({
 }: GitInitModalProps) {
   const [remoteUrl, setRemoteUrl] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy) return;
     const trimmed = remoteUrl.trim();

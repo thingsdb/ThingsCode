@@ -50,7 +50,7 @@ interface ActiveWorkspaceContextType {
   leaveRoom: (scope: string, name: string) => Promise<void>;
   refreshGitStatus: () => Promise<void>;
   gitInit: (remoteUrl?: string) => Promise<void>;
-  gitCommit: (message: string, pushAfter?: boolean) => Promise<void>;
+  gitCommit: (message: string, files: string[], pushAfter?: boolean) => Promise<void>;
   gitPull: () => Promise<void>;
   gitPush: () => Promise<void>;
   gitCheckout: (branch: string, create: boolean) => Promise<void>;

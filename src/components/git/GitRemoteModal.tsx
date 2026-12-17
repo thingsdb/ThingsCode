@@ -21,7 +21,7 @@ export default function GitRemoteModal({
   const hasChanged = trimmed !== currentRemoteUrl;
   const canSave = hasChanged && !busy;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!canSave) return;
     onSave(trimmed);

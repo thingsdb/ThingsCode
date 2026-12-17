@@ -61,7 +61,7 @@ export default function RenameFileDialog({
     : baseValidation.error;
   const isValid = !hasSlash && !isSameName && baseValidation.valid;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isValid) {
       onRename(filename, baseValidation.normalized);
