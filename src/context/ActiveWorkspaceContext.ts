@@ -54,6 +54,7 @@ interface ActiveWorkspaceContextType {
   gitPull: () => Promise<void>;
   gitPush: () => Promise<void>;
   gitCheckout: (branch: string, create: boolean) => Promise<void>;
+  gitSetRemote: (remoteUrl: string) => Promise<void>;
 }
 
 export const ActiveWorkspaceContext = createContext<ActiveWorkspaceContextType | undefined>(undefined);

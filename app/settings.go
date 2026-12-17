@@ -1615,7 +1615,7 @@ func (s *Settings) GitStatus(u *WorkspaceID) (GitStatus, error) {
 	return GetGitStatus(workPath)
 }
 
-func (s *Settings) GitInit(u *GitInitReq) (GitStatus, error) {
+func (s *Settings) GitInit(u *GitRemoteReq) (GitStatus, error) {
 	w, err := s.getWorkspace(u.ID)
 	if err != nil {
 		return GitStatus{}, err
@@ -1760,5 +1760,26 @@ func (s *Settings) GitCheckout(u *GitCheckoutReq) (GitStatus, error) {
 			return GitStatus{}, err
 		}
 	}
+	return GetGitStatus(workPath)
+}
+
+func (s *Settings) GitSetRemote(u *GitRemoteReq) (GitStatus, error) {
+	w, err := s.getWorkspace(u.ID)
+	if err != nil {
+		return GitStatus{}, err
+	}
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return GitStatus{}, err
+	}
+
+	remoteURL := strings.TrimSpace(u.RemoteURL)
+	_, _ = runGit(workPath, "remote", "remove", "origin")
+	if remoteURL != "" {
+		if _, err := runGit(workPath, "remote", "add", "origin", remoteURL); err != nil {
+			return GitStatus{}, err
+		}
+	}
+
 	return GetGitStatus(workPath)
 }

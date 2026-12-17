@@ -746,6 +746,23 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     }
   };
 
+  const gitSetRemote = async (remoteUrl: string) => {
+    setGitBusy(true);
+    try {
+      const status = await emit<GitStatus>('GIT_SET_REMOTE', {
+        id: currentWorkspace.id,
+        remoteUrl: remoteUrl.trim(),
+      });
+      setGitStatus(status);
+    } catch (err: unknown) {
+      console.error('Failed to set git remote:', err);
+      const message = errStr(err, 'Failed to set git remote.');
+      setErrorMessage(message);
+    } finally {
+      setGitBusy(false);
+    }
+  };
+
   return (
     <ActiveWorkspaceContext.Provider
       value={{
@@ -797,6 +814,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         gitPull,
         gitPush,
         gitCheckout,
+        gitSetRemote,
       }}
     >
       {children}

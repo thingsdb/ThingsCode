@@ -536,13 +536,13 @@ type GitCommitReq struct {
 	Message string `json:"message"`
 }
 
-type GitInitReq struct {
-	ID        string `json:"id"` // Workspace ID
-	RemoteURL string `json:"remoteURL"`
-}
-
 type GitCheckoutReq struct {
 	ID     string `json:"id"`
 	Branch string `json:"branch"`
 	Create bool   `json:"create"`
+}
+
+type GitRemoteReq struct {
+	ID        string `json:"id"`
+	RemoteURL string `json:"remoteUrl"`
 }

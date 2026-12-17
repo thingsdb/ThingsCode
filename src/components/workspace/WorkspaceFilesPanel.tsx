@@ -16,7 +16,7 @@ import CreateFileDialog from './CreateFileDialog';
 import CreateFolderDialog from './CreateFolderDialog';
 import WorkspaceFileTree from './WorkspaceFileTree';
 import { evaluateDropDestination, parseDraggedItem, TICODE_DRAG_MIME, type DraggedTreeItem } from '../../utils/filePaths';
-import { GitCommitModal, GitInitModal, GitNewBranchModal, GitStatusBar } from '../git';
+import { GitCommitModal, GitInitModal, GitNewBranchModal, GitRemoteModal, GitStatusBar } from '../git';
 
 export interface WorkspaceFilesPanelProps {
   isCreateOpen: boolean;
@@ -66,6 +66,7 @@ export default function WorkspaceFilesPanel({
     gitPull,
     gitPush,
     gitCheckout,
+    gitSetRemote,
   } = useActiveWorkspace();
 
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
@@ -73,6 +74,7 @@ export default function WorkspaceFilesPanel({
   const [searchQuery, setSearchQuery] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isNewBranchOpen, setIsNewBranchOpen] = useState(false);
+  const [isRemoteOpen, setIsRemoteOpen] = useState(false);
   const { setErrorMessage } = useError();
 
   // Drag-and-drop state
@@ -497,6 +499,7 @@ export default function WorkspaceFilesPanel({
               onInit={() => setIsGitInitOpen(true)}
               onOpenCommit={() => setIsCommitOpen(true)}
               onOpenNewBranch={() => setIsNewBranchOpen(true)}
+              onOpenRemote={() => setIsRemoteOpen(true)}
               onCheckout={(branch) => void gitCheckout(branch, false)}
               onPull={gitPull}
               onPush={gitPush}
@@ -504,6 +507,15 @@ export default function WorkspaceFilesPanel({
           </>
         )}
       </Flex>
+
+      {isRemoteOpen && gitStatus && (
+        <GitRemoteModal
+          onOpenChange={setIsRemoteOpen}
+          currentRemoteUrl={gitStatus.remoteUrl}
+          busy={gitBusy}
+          onSave={(remoteUrl) => void gitSetRemote(remoteUrl)}
+        />
+      )}
 
       {isNewBranchOpen && gitStatus && (
         <GitNewBranchModal

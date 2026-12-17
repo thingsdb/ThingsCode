@@ -12,6 +12,7 @@ import {
   ArrowUpIcon,
   CheckIcon,
   ChevronDownIcon,
+  Link2Icon,
   PlusIcon,
   UpdateIcon,
 } from '@radix-ui/react-icons';
@@ -26,6 +27,7 @@ export interface GitStatusBarProps {
   onInit: () => void;
   onOpenCommit: () => void;
   onOpenNewBranch: () => void;
+  onOpenRemote: () => void;
   onCheckout: (branch: string) => void;
   onPull: () => void;
   onPush: () => void;
@@ -38,6 +40,7 @@ export default function GitStatusBar({
   onInit,
   onOpenCommit,
   onOpenNewBranch,
+  onOpenRemote,
   onCheckout,
   onPull,
   onPush,
@@ -182,6 +185,21 @@ export default function GitStatusBar({
                 <Text size="1">New branch...</Text>
               </Flex>
             </DropdownMenu.Item>
+
+            <DropdownMenu.Separator />
+            <DropdownMenu.Item onSelect={onOpenNewBranch}>
+              <Flex align="center" gap="2">
+                <PlusIcon width="12" height="12" />
+                <Text size="1">New branch...</Text>
+              </Flex>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item onSelect={onOpenRemote}>
+              <Flex align="center" gap="2">
+                <Link2Icon width="12" height="12" />
+                <Text size="1">{status.remoteUrl ? 'Edit remote...' : 'Set remote...'}</Text>
+              </Flex>
+            </DropdownMenu.Item>
+
           </DropdownMenu.Content>
         </DropdownMenu.Root>
       </Flex>

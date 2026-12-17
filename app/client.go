@@ -630,7 +630,7 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 				_ = writeResponse(wsConn, &msg, res)
 			}
 		case "GIT_INIT":
-			var gitInit GitInitReq
+			var gitInit GitRemoteReq
 			if err := json.Unmarshal(msg.Payload, &gitInit); err != nil {
 				_ = writeError(wsConn, &msg, err)
 				continue
@@ -680,6 +680,17 @@ func ServeWs(httpRespWriter http.ResponseWriter, httpRequest *http.Request) {
 				continue
 			}
 			if res, err := currentSettings.GitCheckout(&gitCheckOut); err != nil {
+				_ = writeError(wsConn, &msg, err)
+			} else {
+				_ = writeResponse(wsConn, &msg, res)
+			}
+		case "GIT_SET_REMOTE":
+			var gitRemote GitRemoteReq
+			if err := json.Unmarshal(msg.Payload, &gitRemote); err != nil {
+				_ = writeError(wsConn, &msg, err)
+				continue
+			}
+			if res, err := currentSettings.GitSetRemote(&gitRemote); err != nil {
 				_ = writeError(wsConn, &msg, err)
 			} else {
 				_ = writeResponse(wsConn, &msg, res)
