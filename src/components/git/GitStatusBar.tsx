@@ -185,14 +185,6 @@ export default function GitStatusBar({
                 <Text size="1">New branch...</Text>
               </Flex>
             </DropdownMenu.Item>
-
-            <DropdownMenu.Separator />
-            <DropdownMenu.Item onSelect={onOpenNewBranch}>
-              <Flex align="center" gap="2">
-                <PlusIcon width="12" height="12" />
-                <Text size="1">New branch...</Text>
-              </Flex>
-            </DropdownMenu.Item>
             <DropdownMenu.Item onSelect={onOpenRemote}>
               <Flex align="center" gap="2">
                 <Link2Icon width="12" height="12" />

@@ -32,7 +32,7 @@ export default function GitNewBranchModal({
 
   return (
     <Dialog.Root open={true} onOpenChange={onOpenChange}>
-      <Dialog.Content style={{ maxWidth: 400, padding: '20px' }}>
+      <Dialog.Content style={{ maxWidth: 460, padding: '20px' }}>
         <Dialog.Title size="3" mb="1">
           Create New Branch
         </Dialog.Title>

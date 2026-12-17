@@ -30,7 +30,7 @@ export default function GitRemoteModal({
 
   return (
     <Dialog.Root open={true} onOpenChange={onOpenChange}>
-      <Dialog.Content style={{ maxWidth: 420, padding: '20px' }}>
+      <Dialog.Content style={{ maxWidth: 460, padding: '20px' }}>
         <Dialog.Title size="3" mb="1">
           {isEditing ? 'Edit Remote Repository' : 'Set Remote Repository'}
         </Dialog.Title>
