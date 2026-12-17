@@ -9,9 +9,10 @@ import { CodeEditor } from '../common';
 
 interface StudioEditorProps {
   onCreateFile: () => void;
+  onGitInit: () => void;
 }
 
-export default function StudioEditor({ onCreateFile }: StudioEditorProps) {
+export default function StudioEditor({ onCreateFile, onGitInit }: StudioEditorProps) {
   const { isExecuting, execCode, activeScope, activeFile, activeContent, setActiveContent, storeFileContent } = useActiveWorkspace();
 
   const currentFilename = activeFile?.filename ?? '';
@@ -74,7 +75,7 @@ export default function StudioEditor({ onCreateFile }: StudioEditorProps) {
   }, [localCode, fileContent, activeContent, currentFilename, setActiveContent, storeFileContent]);
 
   if (!activeFile || !activeScope) {
-    return <NoActiveFile onCreateFile={onCreateFile} />;
+    return <NoActiveFile onCreateFile={onCreateFile} onGitInit={onGitInit} />;
   }
 
   const handleEditorWillMount = (monaco: Monaco) => {

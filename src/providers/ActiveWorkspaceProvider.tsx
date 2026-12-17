@@ -10,6 +10,7 @@ import {
   type Room,
   type Scope,
   type FilesAndFoldersResponse,
+  type GitStatus,
 } from '../types';
 import { errStr } from '../utils';
 import { parse } from 'lossless-json';
@@ -34,6 +35,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
 
   const [files, setFiles] = useState<ProjectFile[]>([]);
   const [folders, setFolders] = useState<string[]>([]);
+  const [gitStatus, setGitStatus] = useState<GitStatus | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [activeFilename, setActiveFilename] = useState<string | null>(null);
   const [lensGroups, setLensGroups] = useState<DataLensGroup[]>([]);
@@ -46,6 +48,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   const [requireCommit, setRequireCommit] = useState(false);
   const [fileScopes, setFileScopes] = useState<Record<string, string>>({});
   const [isExecuting, setIsExecuting] = useState<boolean>(false);
+  const [gitBusy, setGitBusy] = useState(false);
 
   useEffect(() => {
     if (currentWorkspace) {
@@ -77,6 +80,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       try {
         const [
           { files: _files, folders: _folders },
+          _gitStatus,
           _scopes,
           _fileScopes,
           _rooms,
@@ -84,6 +88,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
           _lensGroups
         ] = await Promise.all([
           emit<FilesAndFoldersResponse>('FETCH_FILES_AND_FOLDERS', currentWorkspace),
+          emit<GitStatus>('GIT_STATUS', currentWorkspace),
           emit<Scope[]>('FETCH_SCOPES', currentWorkspace),
           emit<Record<string, string>>('FETCH_FILE_SCOPES', currentWorkspace),
           emit<Room[]>('FETCH_ROOMS', currentWorkspace),
@@ -95,6 +100,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
 
         setFiles(_files);
         setFolders(_folders ?? []);
+        setGitStatus(_gitStatus);
         setScopes(_scopes);
         setFileScopes(_fileScopes);
         setRooms(_rooms);
@@ -218,6 +224,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         setErrorMessage(message);
       }
     }
+    void refreshGitStatus();
   };
 
   const updateQueryVars = async (filename: string, newQueryVars: string) => {
@@ -297,6 +304,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     ]);
     setActiveLensId(null);
     setActiveFilename(filename);
+    void refreshGitStatus();
   };
 
   const renameFile = async (filename: string, newFilename: string) => {
@@ -333,6 +341,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       localStorage.setItem(`ticode-selected-file-${currentWorkspace.id}`, newFilename);
       setActiveFilename(newFilename);
     }
+    void refreshGitStatus();
   };
 
   const deleteFile = async (filename: string) => {
@@ -352,6 +361,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       localStorage.removeItem(`ticode-selected-file-${currentWorkspace.id}`);
       setActiveFilename(null);
     }
+    void refreshGitStatus();
   };
 
   const createFolder = async (folder: string) => {
@@ -367,6 +377,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       }
     }
     setFolders((prev) => withAncestorFolders(prev, folder, true));
+    void refreshGitStatus();
   };
 
   const renameFolder = async (folder: string, newFolder: string) => {
@@ -389,6 +400,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       if (activeFetchRef.current === currentWorkspace.id) {
         setErrorMessage(errStr(err, 'Failed to rename folder.'));
       }
+      void refreshGitStatus();
     }
 
     const oldPrefix = `${folder}/`;
@@ -439,6 +451,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       if (activeFetchRef.current === currentWorkspace.id) {
         setErrorMessage(errStr(err, 'Failed to delete folder.'));
       }
+      void refreshGitStatus();
     }
 
     const prefix = `${folder}/`;
@@ -547,6 +560,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       const message = errStr(err, 'Refresh files failed.');
       setErrorMessage(message);
     }
+    void refreshGitStatus();
   };
 
   const refreshScopes = async () => {
@@ -618,12 +632,148 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     }
   };
 
+  const refreshGitStatus = async () => {
+    try {
+      const status = await emit<GitStatus>('GIT_STATUS', {
+        id: currentWorkspace.id,
+      });
+      setGitStatus(status);
+    } catch (err: unknown) {
+      console.error('Failed to fetch git status:', err);
+      const message = errStr(err, 'Failed to fetch git status.');
+      setErrorMessage(message);
+    }
+  };
+
+  const gitInit = async (remoteUrl?: string) => {
+    const cleanRemote = typeof remoteUrl === 'string' ? remoteUrl.trim() : '';
+    const wasEmpty = files.length === 0;
+    setGitBusy(true);
+    try {
+      const status = await emit<GitStatus>('GIT_INIT', {
+        id: currentWorkspace.id,
+        remoteUrl: cleanRemote || undefined,
+      });
+      setGitStatus(status);
+      await refreshFiles();
+
+      if (wasEmpty && !cleanRemote) {
+        setActiveFile('Untitled-0.ti');
+      }
+    } catch (err: unknown) {
+      console.error('Failed to initialize git repository:', err);
+      const message = errStr(err, 'Failed to initialize git repository.');
+      setErrorMessage(message);
+    } finally {
+      setGitBusy(false);
+    }
+  };
+
+  const gitCommit = async (
+    message: string,
+    files: string[],
+    pushAfter = false
+  ) => {
+    setGitBusy(true);
+    try {
+      let status = await emit<GitStatus>('GIT_COMMIT', {
+        id: currentWorkspace.id,
+        message,
+        files,
+      });
+      if (pushAfter) {
+        status = await emit<GitStatus>('GIT_PUSH', {
+          id: currentWorkspace.id,
+        });
+      }
+      setGitStatus(status);
+    } catch (err: unknown) {
+      console.error('Failed to commit changes:', err);
+      const msg = errStr(err, 'Failed to commit changes.');
+      setErrorMessage(msg);
+    } finally {
+      setGitBusy(false);
+    }
+  };
+
+  const gitPull = async () => {
+    setGitBusy(true);
+    try {
+      const status = await emit<GitStatus>('GIT_PULL', {
+        id: currentWorkspace.id,
+      });
+      setGitStatus(status);
+      // Reload workspace files & folders so newly pulled changes appear in the tree
+      await refreshFiles();
+    } catch (err: unknown) {
+      console.error('Failed to pull from remote:', err);
+      const message = errStr(err, 'Failed to pull from remote.');
+      setErrorMessage(message);
+    } finally {
+      setGitBusy(false);
+    }
+  };
+
+  const gitPush = async () => {
+    setGitBusy(true);
+    try {
+      const status = await emit<GitStatus>('GIT_PUSH', {
+        id: currentWorkspace.id,
+      });
+      setGitStatus(status);
+    } catch (err: unknown) {
+      console.error('Failed to push to remote:', err);
+      const message = errStr(err, 'Failed to push to remote.');
+      setErrorMessage(message);
+    } finally {
+      setGitBusy(false);
+    }
+  };
+
+  const gitCheckout = async (branch: string, create = false) => {
+    setGitBusy(true);
+    try {
+      const status = await emit<GitStatus>('GIT_CHECKOUT', {
+        id: currentWorkspace.id,
+        branch,
+        create,
+      });
+      setGitStatus(status);
+      await refreshFiles();
+    } catch (err: unknown) {
+      console.error('Failed to checkout branch:', err);
+      const message = errStr(err, 'Failed to checkout branch.');
+      setErrorMessage(message);
+    } finally {
+      setGitBusy(false);
+    }
+  };
+
+  const gitSetRemote = async (remoteUrl: string) => {
+    setGitBusy(true);
+    try {
+      const status = await emit<GitStatus>('GIT_SET_REMOTE', {
+        id: currentWorkspace.id,
+        remoteUrl: remoteUrl.trim(),
+      });
+      setGitStatus(status);
+    } catch (err: unknown) {
+      console.error('Failed to set git remote:', err);
+      const message = errStr(err, 'Failed to set git remote.');
+      setErrorMessage(message);
+    } finally {
+      setGitBusy(false);
+    }
+  };
+
   return (
     <ActiveWorkspaceContext.Provider
       value={{
         workspace: currentWorkspace,
         files,
         folders,
+        gitStatus,
+        gitBusy,
         rooms,
         activeFilename,
         activeContent,
@@ -661,6 +811,13 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         joinRoom,
         updateRoom,
         leaveRoom,
+        refreshGitStatus,
+        gitInit,
+        gitCommit,
+        gitPull,
+        gitPush,
+        gitCheckout,
+        gitSetRemote,
       }}
     >
       {children}

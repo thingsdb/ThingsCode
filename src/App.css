@@ -78,3 +78,19 @@ pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5p
 .hljs .hljs-function {
   color: #61afef; /* Blue — matches Atom One Dark functions */
 }
+
+.file-explorer-row:hover .git-status-badge {
+  opacity: 0;
+}
+
+@keyframes git-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.git-refresh-spin {
+  animation: git-spin 0.45s ease-in-out;
+}

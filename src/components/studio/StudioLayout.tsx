@@ -21,6 +21,7 @@ export default function StudioLayout() {
   const [cachedEditorSize, setCachedEditorSize] = useState<number | null>(null);
   const [isConsoleMaximized, setIsConsoleMaximized] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isGitInitOpen, setIsGitInitOpen] = useState(false);
 
 
   const horizontalLayout = useDefaultLayout({
@@ -90,6 +91,8 @@ export default function StudioLayout() {
             <StudioLeftPanel
               isCreateOpen={isCreateOpen}
               setIsCreateOpen={setIsCreateOpen}
+              isGitInitOpen={isGitInitOpen}
+              setIsGitInitOpen={setIsGitInitOpen}
             />
           </Panel>
 
@@ -112,6 +115,7 @@ export default function StudioLayout() {
                 >
                   <StudioEditor
                     onCreateFile={() => { setIsCreateOpen(true); }}
+                    onGitInit={() => setIsGitInitOpen(true)}
                   />
                 </Panel>
 

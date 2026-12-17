@@ -1,11 +1,13 @@
 import { createContext } from 'react';
-import { type CopilotProfile, type ProjectFile, type Room, type Scope, type Workspace } from '../types';
+import { type CopilotProfile, type GitStatus, type ProjectFile, type Room, type Scope, type Workspace } from '../types';
 import { type DataLensGroup, type DataLensDefinition } from '../types';
 
 interface ActiveWorkspaceContextType {
   workspace: Workspace;
   files: ProjectFile[];
   folders: string[];
+  gitStatus: GitStatus | null;
+  gitBusy: boolean;
   rooms: Room[];
   activeFilename: string | null;
   activeContent: string | null;
@@ -46,6 +48,13 @@ interface ActiveWorkspaceContextType {
   joinRoom: (scope: string, name: string, code: string) => Promise<void>;
   updateRoom: (scope: string, name: string, code: string) => Promise<void>;
   leaveRoom: (scope: string, name: string) => Promise<void>;
+  refreshGitStatus: () => Promise<void>;
+  gitInit: (remoteUrl?: string) => Promise<void>;
+  gitCommit: (message: string, files: string[], pushAfter?: boolean) => Promise<void>;
+  gitPull: () => Promise<void>;
+  gitPush: () => Promise<void>;
+  gitCheckout: (branch: string, create: boolean) => Promise<void>;
+  gitSetRemote: (remoteUrl: string) => Promise<void>;
 }
 
 export const ActiveWorkspaceContext = createContext<ActiveWorkspaceContextType | undefined>(undefined);

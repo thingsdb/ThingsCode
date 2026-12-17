@@ -373,16 +373,15 @@ type Type struct {
 }
 
 type Collection struct {
-
-	Name string `msgpack:"name" json:"name"`
-	CollectionId uint64 `msgpack:"collection_id" json:"collectionId"`
-	AnoTypes uint64 `msgpack:"ano_types" json:"anoTypes"`
-	CommitHistory any `msgpack:"commit_history" json:"commitHistory"`
-	CreatedAt uint64 `msgpack:"created_at" json:"createdAt"`
-	DefaultDeep uint64 `msgpack:"default_deep" json:"defaultDeep"`
-	NextFreeId uint64 `msgpack:"next_free_id" json:"nextFreeId"`
-	Things uint64 `msgpack:"things" json:"things"`
-	TimeZone string `msgpack:"time_zone" json:"timeZone"`
+	Name          string `msgpack:"name" json:"name"`
+	CollectionId  uint64 `msgpack:"collection_id" json:"collectionId"`
+	AnoTypes      uint64 `msgpack:"ano_types" json:"anoTypes"`
+	CommitHistory any    `msgpack:"commit_history" json:"commitHistory"`
+	CreatedAt     uint64 `msgpack:"created_at" json:"createdAt"`
+	DefaultDeep   uint64 `msgpack:"default_deep" json:"defaultDeep"`
+	NextFreeId    uint64 `msgpack:"next_free_id" json:"nextFreeId"`
+	Things        uint64 `msgpack:"things" json:"things"`
+	TimeZone      string `msgpack:"time_zone" json:"timeZone"`
 }
 
 type User struct {
@@ -530,4 +529,21 @@ type DeleteLensGroup struct {
 type WorkspaceFilesAndFolders struct {
 	Files   []ProjectFile `json:"files"`
 	Folders []string      `json:"folders"`
+}
+
+type GitCommitReq struct {
+	ID      string   `json:"id"` // Workspace ID
+	Message string   `json:"message"`
+	Files   []string `json:"files,omitempty"`
+}
+
+type GitCheckoutReq struct {
+	ID     string `json:"id"`
+	Branch string `json:"branch"`
+	Create bool   `json:"create"`
+}
+
+type GitRemoteReq struct {
+	ID        string `json:"id"`
+	RemoteURL string `json:"remoteUrl"`
 }

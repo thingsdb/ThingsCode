@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 )
 
 // Key will be generated once and stored in user profile
@@ -141,12 +140,6 @@ func (w *Workspace) EnsureWorkolderExists() error {
 		err := os.MkdirAll(workPath, 0755)
 		if err != nil {
 			return fmt.Errorf("failed to create workfolder %s: %w", w.Workfolder, err)
-		}
-		defaultFilePath := filepath.Join(workPath, "Untitled-0.ti")
-		defaultContent := []byte("// ThingsCode IDE Engine\n\"Hello World\";\n")
-		err = os.WriteFile(defaultFilePath, defaultContent, 0644)
-		if err != nil {
-			return fmt.Errorf("failed to create default file %s: %w", defaultFilePath, err)
 		}
 	} else if err != nil {
 		return fmt.Errorf("error inspecting workfolder path %s: %w", w.Workfolder, err)

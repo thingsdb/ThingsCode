@@ -46,7 +46,7 @@ export default function CreateFolderDialog({
     existingFolders
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (validation.valid) {
       onCreate(validation.normalized);

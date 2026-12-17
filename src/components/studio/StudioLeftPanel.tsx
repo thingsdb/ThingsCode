@@ -5,9 +5,16 @@ import { DataLensesPanel } from '../data-lens';
 interface StudioLeftPanelProps {
   isCreateOpen: boolean;
   setIsCreateOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  isGitInitOpen: boolean;
+  setIsGitInitOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
-export default function StudioLeftPanel({ isCreateOpen, setIsCreateOpen }: StudioLeftPanelProps) {
+export default function StudioLeftPanel({
+  isCreateOpen,
+  setIsCreateOpen,
+  isGitInitOpen,
+  setIsGitInitOpen,
+}: StudioLeftPanelProps) {
   return (
     <Flex
       direction="column"
@@ -21,6 +28,8 @@ export default function StudioLeftPanel({ isCreateOpen, setIsCreateOpen }: Studi
       <WorkspaceFilesPanel
         isCreateOpen={isCreateOpen}
         setIsCreateOpen={setIsCreateOpen}
+        isGitInitOpen={isGitInitOpen}
+        setIsGitInitOpen={setIsGitInitOpen}
       />
 
       <DataLensesPanel />

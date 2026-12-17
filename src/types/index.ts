@@ -373,3 +373,19 @@ export interface FilesAndFoldersResponse {
   files: ProjectFile[];
   folders: string[];
 }
+
+export interface GitFileStatus {
+  path: string;
+  status: string; // "M", "A", "D", "??", "R", etc.
+}
+
+export interface GitStatus {
+  isRepo: boolean;
+  branch: string;
+  branches: string[];
+  remoteUrl: string;
+  ahead: number;
+  behind: number;
+  files: GitFileStatus[];
+  hasChanges: boolean;
+}
