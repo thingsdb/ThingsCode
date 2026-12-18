@@ -17,7 +17,7 @@ export default function CodeEditor({
   onMount,
   editorInstanceRef,
   options,
-  language = 'thingsdb',
+  language,
   ...rest
 }: CodeEditorProps) {
   const { appearance } = useTheme();
@@ -64,8 +64,8 @@ export default function CodeEditor({
       height="100%"
       width="100%"
       theme={appearance === 'dark' ? 'ticode-dark' : 'ticode-light'}
-      language={language}
       defaultValue={value}
+      language={language}
       onMount={handleMount}
       onChange={(val) => {
         const next = val ?? '';
