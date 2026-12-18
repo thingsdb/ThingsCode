@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 )
 
@@ -171,12 +172,19 @@ func GetGitStatus(workPath string) (GitStatus, error) {
 			continue
 		}
 		xy := strings.TrimSpace(line[:2])
-		path := filepath.ToSlash(strings.TrimSpace(line[3:]))
-
+		path := strings.TrimSpace(line[3:])
 		// Handle renames: "old -> new"
 		if idx := strings.Index(path, " -> "); idx >= 0 {
 			path = path[idx+4:]
 		}
+		// Unquote paths with spaces/special chars returned by git status
+		if unquoted, err := strconv.Unquote(path); err == nil {
+			path = unquoted
+		} else {
+			path = strings.Trim(path, `"`)
+		}
+		path = filepath.ToSlash(path)
+
 		status.Files = append(status.Files, GitFileStatus{
 			Path:   path,
 			Status: xy,
