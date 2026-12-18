@@ -1,14 +1,13 @@
 package app
 
 import (
-	"bytes"
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
-	"time"
 )
 
 type GitFileStatus struct {
@@ -28,24 +27,36 @@ type GitStatus struct {
 }
 
 func runGit(workPath string, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd := exec.Command("git", args...)
 	cmd.Dir = workPath
 
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	env := os.Environ()
+	// Prevent git/ssh from hanging or trying to spawn a missing ssh-askpass
+	env = append(env, "GIT_TERMINAL_PROMPT=0")
 
-	if err := cmd.Run(); err != nil {
-		msg := strings.TrimSpace(stderr.String())
-		if msg == "" {
-			msg = err.Error()
+	if runtime.GOOS != "windows" && os.Getenv("SSH_AUTH_SOCK") == "" {
+		uid := os.Getuid()
+		candidates := []string{
+			fmt.Sprintf("/run/user/%d/keyring/ssh", uid),
+			fmt.Sprintf("/run/user/%d/gcr/ssh", uid),
+			fmt.Sprintf("/run/user/%d/openssh_agent", uid),
+			fmt.Sprintf("/run/user/%d/ssh-agent.socket", uid),
 		}
-		return "", fmt.Errorf("git %s failed: %s", strings.Join(args, " "), msg)
+		for _, sock := range candidates {
+			if _, err := os.Stat(sock); err == nil {
+				env = append(env, "SSH_AUTH_SOCK="+sock)
+				break
+			}
+		}
 	}
-	return strings.TrimSpace(stdout.String()), nil
+
+	cmd.Env = env
+
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("git %s failed: %s", strings.Join(args, " "), strings.TrimSpace(string(out)))
+	}
+	return strings.TrimSpace(string(out)), nil
 }
 
 // ensureGitIgnore ensures .ticode result sidecars (and optionally query vars) are ignored.
@@ -161,12 +172,19 @@ func GetGitStatus(workPath string) (GitStatus, error) {
 			continue
 		}
 		xy := strings.TrimSpace(line[:2])
-		path := filepath.ToSlash(strings.TrimSpace(line[3:]))
-
+		path := strings.TrimSpace(line[3:])
 		// Handle renames: "old -> new"
 		if idx := strings.Index(path, " -> "); idx >= 0 {
 			path = path[idx+4:]
 		}
+		// Unquote paths with spaces/special chars returned by git status
+		if unquoted, err := strconv.Unquote(path); err == nil {
+			path = unquoted
+		} else {
+			path = strings.Trim(path, `"`)
+		}
+		path = filepath.ToSlash(path)
+
 		status.Files = append(status.Files, GitFileStatus{
 			Path:   path,
 			Status: xy,

@@ -400,7 +400,6 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       if (activeFetchRef.current === currentWorkspace.id) {
         setErrorMessage(errStr(err, 'Failed to rename folder.'));
       }
-      void refreshGitStatus();
     }
 
     const oldPrefix = `${folder}/`;
@@ -438,6 +437,8 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
       localStorage.setItem(`ticode-selected-file-${currentWorkspace.id}`, updatedActive);
       setActiveFilename(updatedActive);
     }
+
+    void refreshGitStatus();
   };
 
   const deleteFolder = async (folder: string) => {

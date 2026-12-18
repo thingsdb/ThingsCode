@@ -189,6 +189,7 @@ type CopilotType struct {
 
 type Settings struct {
 	mu         sync.RWMutex      `json:"-"`
+	saveMu     sync.RWMutex      `json:"-"`
 	FilePath   string            `json:"-"`
 	WM         *WorkspaceManager `json:"-"`
 	Workspaces []*Workspace      `json:"workspaces"`

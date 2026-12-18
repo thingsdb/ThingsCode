@@ -38,21 +38,60 @@ func InitSettings(settingsFile string) *Settings {
 
 func (s *Settings) Save() error {
 	jsonData, err := json.MarshalIndent(s, "", "  ")
-
 	if err != nil {
 		return fmt.Errorf("failed to marshal settings: %w", err)
 	}
 
 	go func(data []byte, path string) {
+		s.saveMu.Lock()
+		defer s.saveMu.Unlock()
+
 		dir := filepath.Dir(path)
 		if err := os.MkdirAll(dir, 0755); err != nil {
 			log.Printf("[Async] Directory creation failed: %v\n", err)
 			return
 		}
-		if err := os.WriteFile(path, data, 0644); err != nil {
-			log.Printf("[Async] Failed to write file to disk: %v\n", err)
+
+		// Create temp file in the SAME directory so os.Rename is atomic
+		tmp, err := os.CreateTemp(dir, ".settings-*.tmp")
+		if err != nil {
+			log.Printf("[Async] Failed to create temp file: %v\n", err)
 			return
 		}
+		tmpPath := tmp.Name()
+
+		// Clean up temp file if anything fails before Rename
+		committed := false
+		defer func() {
+			if !committed {
+				_ = os.Remove(tmpPath)
+			}
+		}()
+
+		if _, err := tmp.Write(data); err != nil {
+			_ = tmp.Close()
+			log.Printf("[Async] Failed to write temp file: %v\n", err)
+			return
+		}
+		// Ensure bytes are flushed to disk before replacing the real file
+		if err := tmp.Sync(); err != nil {
+			_ = tmp.Close()
+			log.Printf("[Async] Failed to sync temp file: %v\n", err)
+			return
+		}
+		if err := tmp.Close(); err != nil {
+			log.Printf("[Async] Failed to close temp file: %v\n", err)
+			return
+		}
+		if err := os.Chmod(tmpPath, 0644); err != nil {
+			log.Printf("[Async] Failed to chmod temp file: %v\n", err)
+			return
+		}
+		if err := os.Rename(tmpPath, path); err != nil {
+			log.Printf("[Async] Failed to replace settings file: %v\n", err)
+			return
+		}
+		committed = true
 	}(jsonData, s.FilePath)
 
 	return nil
