@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LintContext } from '../context';
-import { useWebSocket } from '../hooks';
+import { useActiveWorkspace, useActiveWorkspaceId, useWebSocket } from '../hooks';
 import type { LintProblem } from '../types';
 
 interface LintProviderProps {
@@ -18,6 +18,8 @@ export interface RunLintPayload {
 
 export function LintProvider({ children }: LintProviderProps) {
   const { emit } = useWebSocket();
+  const activeWorkspaceId = useActiveWorkspaceId();
+  const { lintStatus } = useActiveWorkspace();
   const [problems, setProblems] = useState<LintProblem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,16 +69,47 @@ export function LintProvider({ children }: LintProviderProps) {
     [emit]
   );
 
-  useEffect(() => {
-    const onExecCode = () => {
-      if (lastPayloadRef.current) {
-        void runLint(lastPayloadRef.current);
-      }
-    };
+useEffect(() => {
+  let timer: number | null = null;
 
-    window.addEventListener('thingsdb:exec-code', onExecCode);
-    return () => window.removeEventListener('thingsdb:exec-code', onExecCode);
-  }, [runLint]);
+  const onExecCode = (e: Event) => {
+    const execPayload = (e as CustomEvent<{
+      filename?: string;
+      file?: string;
+      scope?: string;
+      code?: string;
+      workspaceId?: string;
+    }>).detail;
+
+    if (timer) {
+      window.clearTimeout(timer);
+    }
+
+    timer = window.setTimeout(() => {
+      const target = lastPayloadRef.current ?? (execPayload?.code
+        ? {
+            id: execPayload.workspaceId ?? activeWorkspaceId ?? '',
+            scope: execPayload.scope ?? '',
+            file: execPayload.file ?? execPayload.filename ?? '',
+            code: execPayload.code,
+            live: lintStatus.live,
+          }
+        : null);
+
+      if (target) {
+        void runLint(target);
+      }
+    }, 300);
+  };
+
+  window.addEventListener('thingsdb:exec-code', onExecCode);
+  return () => {
+    window.removeEventListener('thingsdb:exec-code', onExecCode);
+    if (timer) {
+      window.clearTimeout(timer);
+    }
+  };
+}, [runLint, activeWorkspaceId, lintStatus.live]);
 
   return (
     <LintContext.Provider

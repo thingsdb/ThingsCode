@@ -1,5 +1,6 @@
 export { useActiveWorkspace } from './useActiveWorkspace';
 export { useActiveWorkspaceId } from './useActiveWorkspaceId';
+export { useDraggableModal } from './useDraggableModal';
 export { useError } from './useError';
 export { useEvent } from './useEvent';
 export { useLint } from './useLint';

@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Dialog, Flex, Button, Box, Text, Callout, Badge, Tabs } from '@radix-ui/themes';
 import { InfoCircledIcon, ExclamationTriangleIcon, LightningBoltIcon, EyeOpenIcon, PlayIcon } from '@radix-ui/react-icons';
-import { useWebSocket, useActiveWorkspaceId } from '../../hooks';
+import { useWebSocket, useActiveWorkspaceId, useDraggableModal } from '../../hooks';
 import type { Procedure, Result } from '../../types';
 import { parse } from 'lossless-json';
 import { errStr, renderTextWithLinks } from '../../utils';
 import ProcedureDefinitionTab from './ProcedureDefinitionTab';
 import { CodeEditor } from '../common';
+
 
 interface ProcedureModalProps {
   onClose: (open: boolean) => void;
@@ -29,6 +30,7 @@ export default function ProcedureModal({
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [executionResult, setExecutionResult] = useState<Result | null>(null);
+  const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
 
   useEffect(() => {
     const initialArgs: Record<string, null> = {};
@@ -96,14 +98,28 @@ export default function ProcedureModal({
   };
 
   return (
-    <Dialog.Root defaultOpen onOpenChange={onClose}>
-      <Dialog.Content aria-describedby={undefined} style={{
-        width: '60vw',
-        maxWidth: '1024px',
-        padding: '16px',
-      }}>
+    <Dialog.Root
+      defaultOpen
+      onOpenChange={(open) => {
+        if (!open) resetPosition();
+        onClose(open);
+      }}
+    >
+      <Dialog.Content
+        aria-describedby={undefined}
+        style={{
+          width: '60vw',
+          maxWidth: '1024px',
+          padding: '16px',
+          ...dragStyle,
+        }}
+      >
         <Box flexShrink="0" mb="2">
-          <Dialog.Title size="3" style={{ margin: 0 }}>
+          <Dialog.Title
+            size="3"
+            {...handleProps}
+            style={{ margin: 0 }}
+          >
             <Flex align="center" justify="between">
               <Flex align="center" gap="2">
                 <Badge size="2" color="iris" variant="surface" style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 'bold' }}>
