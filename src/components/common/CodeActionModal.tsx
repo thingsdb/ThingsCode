@@ -16,7 +16,7 @@ import {
   CodeIcon,
   CheckCircledIcon,
 } from '@radix-ui/react-icons';
-import { useWebSocket, useActiveWorkspaceId } from '../../hooks';
+import { useWebSocket, useActiveWorkspaceId, useDraggableModal } from '../../hooks';
 import type { Result, WorkspaceType } from '../../types';
 import { errStr, renderTextWithLinks } from '../../utils';
 import CodeEditor from './CodeEditor';
@@ -78,6 +78,7 @@ export default function CodeActionModal({
   const [prevInitKey, setPrevInitKey] = useState<string>(
     `${scope}\0${initialEditorValue}`
   );
+  const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
 
   const varsParsed = useMemo(() => {
     return vars ? JSON.stringify(vars) : undefined;
@@ -137,7 +138,13 @@ export default function CodeActionModal({
   }, [environment]);
 
   return (
-    <Dialog.Root open={open} onOpenChange={onClose}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(open) => {
+        if (!open) resetPosition();
+        onClose(open);
+      }}
+    >
       <Dialog.Content
         aria-describedby={undefined}
         style={{
@@ -149,11 +156,16 @@ export default function CodeActionModal({
           flexDirection: 'column',
           gap: '12px',
           overflow: 'hidden',
+           ...dragStyle,
         }}
       >
         {/* HEADER */}
         <Box flexShrink="0">
-          <Dialog.Title size="3" style={{ margin: 0 }}>
+          <Dialog.Title
+            size="3"
+            {...handleProps}
+            style={{ margin: 0 }}
+          >
             <Flex align="center" justify="between" gap="2">
               <Flex align="center" gap="2">
                 <CodeIcon width="16" height="16" color="var(--iris-9)" />
