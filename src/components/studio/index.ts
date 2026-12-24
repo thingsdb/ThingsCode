@@ -9,6 +9,7 @@ export { default as StudioEventView } from './StudioEventView';
 export { default as StudioLayout } from './StudioLayout';
 export { default as StudioLeftPanel } from './StudioLeftPanel';
 export { default as StudioLogView } from './StudioLogView';
+export { default as StudioProblemsView } from './StudioProblemsView';
 export { default as StudioResultView } from './StudioResultView';
 export { default as StudioRightPanel } from './StudioRightPanel';
 export { default as StudioTopBar } from './StudioTopBar';

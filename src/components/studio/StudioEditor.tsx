@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Box } from '@radix-ui/themes';
 import { type Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
-import { useActiveWorkspace } from '../../hooks';
+import { useActiveWorkspace, useActiveWorkspaceId, useLint } from '../../hooks';
 import { registerThingsDBLanguage } from '../../utils/thingsdb';
 import { NoActiveFile } from '../workspace';
 import { CodeEditor } from '../common';
+import type { LintProblem } from '../../types';
 
 interface StudioEditorProps {
   onCreateFile: () => void;
@@ -13,13 +14,27 @@ interface StudioEditorProps {
 }
 
 export default function StudioEditor({ onCreateFile, onGitInit }: StudioEditorProps) {
-  const { isExecuting, execCode, activeScope, activeFile, activeContent, setActiveContent, storeFileContent } = useActiveWorkspace();
+  const activeWorkspaceId = useActiveWorkspaceId();
+  const {
+    isExecuting,
+    execCode,
+    activeScope,
+    activeFile,
+    activeContent,
+    setActiveContent,
+    storeFileContent,
+    lintStatus,
+  } = useActiveWorkspace();
+  const { problems, runLint, clearProblems } = useLint();
 
   const currentFilename = activeFile?.filename ?? '';
   const fileContent = activeFile?.content ?? '';
 
   const [localCode, setLocalCode] = useState(fileContent);
   const [prevFilename, setPrevFilename] = useState(currentFilename);
+
+  const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const monacoRef = useRef<Monaco | null>(null);
 
   const executionContextRef = useRef({
     filename: currentFilename,
@@ -41,6 +56,30 @@ export default function StudioEditor({ onCreateFile, onGitInit }: StudioEditorPr
     setPrevFilename(currentFilename);
     setLocalCode(fileContent);
   }
+
+  useEffect(() => {
+    if (!lintStatus.enabled || !activeWorkspaceId || !activeScope || !currentFilename) {
+      clearProblems();
+      return;
+    }
+
+    void runLint({
+      id: activeWorkspaceId,
+      scope: activeScope,
+      file: currentFilename,
+      code: localCode,
+      live: lintStatus.live,
+    });
+  }, [
+    activeWorkspaceId,
+    activeScope,
+    currentFilename,
+    localCode,
+    lintStatus.enabled,
+    lintStatus.live,
+    runLint,
+    clearProblems,
+  ]);
 
   // Sync execution parameters for Monaco keyboard hotkeys
   useEffect(() => {
@@ -74,6 +113,43 @@ export default function StudioEditor({ onCreateFile, onGitInit }: StudioEditorPr
     };
   }, [localCode, fileContent, activeContent, currentFilename, setActiveContent, storeFileContent]);
 
+  useEffect(() => {
+    const editorInstance = editorRef.current;
+    const monaco = monacoRef.current;
+    if (!editorInstance || !monaco) return;
+
+    const model = editorInstance.getModel();
+    if (!model) return;
+
+    const severityMap: Record<LintProblem['severity'], number> = {
+      error: monaco.MarkerSeverity.Error,
+      warning: monaco.MarkerSeverity.Warning,
+      info: monaco.MarkerSeverity.Info,
+    };
+
+    const markers: editor.IMarkerData[] = problems
+      .filter((p) => !p.file || p.file === currentFilename)
+      .map((p) => {
+        const line = Math.max(1, p.line);
+        const col = Math.max(1, p.column);
+        const word = model.getWordAtPosition({ lineNumber: line, column: col });
+
+        return {
+          severity: severityMap[p.severity] ?? monaco.MarkerSeverity.Warning,
+          message: p.rule ? `${p.message} [${p.rule}]` : p.message,
+          startLineNumber: line,
+          startColumn: word ? word.startColumn : col,
+          endLineNumber: line,
+          // Underline the whole word if available, otherwise the rest of the token/char
+          endColumn: word ? word.endColumn : col + 1,
+          source: 'ThingsLint',
+        };
+      }
+      );
+
+    monaco.editor.setModelMarkers(model, 'thingslint', markers);
+  }, [problems, currentFilename]);
+
   if (!activeFile || !activeScope) {
     return <NoActiveFile onCreateFile={onCreateFile} onGitInit={onGitInit} />;
   }
@@ -86,6 +162,9 @@ export default function StudioEditor({ onCreateFile, onGitInit }: StudioEditorPr
     editorInstance: editor.IStandaloneCodeEditor,
     monaco: Monaco
   ) => {
+    editorRef.current = editorInstance;
+    monacoRef.current = monaco;
+
     editorInstance.addAction({
       id: 'thingsdb-execute-query',
       label: 'Execute ThingsDB Query',

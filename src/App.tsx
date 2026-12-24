@@ -1,5 +1,5 @@
 import { useActiveWorkspaceId } from './hooks';
-import { ActiveWorkspaceProvider } from './providers';
+import { ActiveWorkspaceProvider, LintProvider } from './providers';
 import { WorkspaceLauncher } from './components/workspace';
 import { StudioLayout } from './components/studio';
 import { NotificationToast, ConnectionOverlay } from './components/common';
@@ -26,14 +26,16 @@ export default function App() {
 
   return (
     <ActiveWorkspaceProvider key={activeWorkspaceId}>
-      <StudioLayout />
-      <ConnectionOverlay />
-      {errorMessage && (
-        <NotificationToast
-          message={errorMessage}
-          onClear={() => { setErrorMessage(null); }}
-        />
-      )}
+      <LintProvider>
+        <StudioLayout />
+        <ConnectionOverlay />
+        {errorMessage && (
+          <NotificationToast
+            message={errorMessage}
+            onClear={() => { setErrorMessage(null); }}
+          />
+        )}
+      </LintProvider>
     </ActiveWorkspaceProvider>
   );
 }

@@ -119,6 +119,11 @@ type Room struct {
 	Room   *thingsdb.Room `json:"-"`
 }
 
+type Lint struct {
+	Enabled bool `json:"enabled"`
+	Live    bool `json:"live"`
+}
+
 type Workspace struct {
 	ID             string          `json:"id"`
 	Name           string          `json:"name"`
@@ -134,6 +139,7 @@ type Workspace struct {
 	IsTmp          bool            `json:"isTmp"`
 	IsQuickConnect bool            `json:"isQuickConnect"`
 	Type           string          `json:"type,omitempty"`
+	Lint           Lint            `json:"lint,omitempty"`
 	LensGroups     []DataLensGroup `json:"lensGroups,omitempty"`
 
 	// Room & FileScopes only for local JSON, webserver by own request
@@ -289,6 +295,12 @@ type CommitReq struct {
 	ID       string `json:"id"`
 	Scope    string `json:"scope"`
 	CommitID uint64 `json:"commitId"`
+}
+
+type UpdateLintReq struct {
+	ID      string `json:"id"`
+	Enabled bool   `json:"enabled"`
+	Live    bool   `json:"live"`
 }
 
 type TaskDetail struct {

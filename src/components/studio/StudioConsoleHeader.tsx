@@ -11,6 +11,7 @@ interface StudioConsoleHeaderProps {
   showExpandButton: boolean;
   isMaximized: boolean;
   onToggleMaximize: () => void;
+  problemsCount: number;
 }
 
 export default function StudioConsoleHeader({
@@ -19,6 +20,7 @@ export default function StudioConsoleHeader({
   showExpandButton,
   isMaximized,
   onToggleMaximize,
+  problemsCount,
 }: StudioConsoleHeaderProps) {
   const { activeFile } = useActiveWorkspace();
   const { emitEvents, warnings } = useEvent();
@@ -61,6 +63,16 @@ export default function StudioConsoleHeader({
           </SegmentedControl.Item>
           <SegmentedControl.Item value="log">
             Log {warnings.length > 0 && `(${warnings.length})`}
+          </SegmentedControl.Item>
+          <SegmentedControl.Item
+            value="problems"
+            style={{
+              minWidth: '110px',
+              justifyContent: 'center',
+              ...(problemsCount > 0 ? { backgroundColor: 'var(--red-7)' } : {}),
+            }}
+          >
+            Problems {problemsCount > 0 && `(${problemsCount})`}
           </SegmentedControl.Item>
         </SegmentedControl.Root>
       </div>

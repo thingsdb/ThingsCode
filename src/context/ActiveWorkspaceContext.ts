@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import { type CopilotProfile, type GitStatus, type ProjectFile, type Room, type Scope, type Workspace } from '../types';
+import { type CopilotProfile, type GitStatus, type LintStatus, type ProjectFile, type Room, type Scope, type Workspace } from '../types';
 import { type DataLensGroup, type DataLensDefinition } from '../types';
 
 interface ActiveWorkspaceContextType {
@@ -24,6 +24,7 @@ interface ActiveWorkspaceContextType {
   requireCommit: boolean;
   loading: boolean;
   isExecuting: boolean;
+  lintStatus: LintStatus;
 
   setActiveScopeState: (scope: string) => void;
   setActiveContent: (content: string) => void;
@@ -55,6 +56,7 @@ interface ActiveWorkspaceContextType {
   gitPush: () => Promise<void>;
   gitCheckout: (branch: string, create: boolean) => Promise<void>;
   gitSetRemote: (remoteUrl: string) => Promise<void>;
+  updateLintStatus: (enabled: boolean, live: boolean) => Promise<void>;
 }
 
 export const ActiveWorkspaceContext = createContext<ActiveWorkspaceContextType | undefined>(undefined);

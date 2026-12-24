@@ -186,7 +186,11 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
           }, 15);
         });
       }
-
+      if (type === 'EXEC_CODE') {
+        void promise.finally(() => {
+          window.dispatchEvent(new CustomEvent('thingsdb:exec-code', { detail: payload }));
+        });
+      }
       return promise;
     },
     []

@@ -270,7 +270,7 @@ export interface Scope {
 	requireCommit: boolean;
 }
 
-export type StudioTab = 'result' | 'events' | 'log';
+export type StudioTab = 'result' | 'events' | 'log' | 'problems';
 export type WebsocketStatus = 'connecting' | 'connected' | 'disconnected';
 export type EnumType = 'int' | 'float' | 'str' | 'bytes' | 'thing';
 export type Cardinality = 'N:0' | '1:0' | '1:1' | '1:N' | 'N:1' | 'N:N';
@@ -323,6 +323,11 @@ export interface DocSearchHit {
   content: string;
   score: number;
   subpages?: string[];
+}
+
+export interface LintStatus {
+  enabled: boolean;
+  live: boolean;
 }
 
 export interface DataLensCodeAction {
@@ -388,4 +393,13 @@ export interface GitStatus {
   behind: number;
   files: GitFileStatus[];
   hasChanges: boolean;
+}
+
+export interface LintProblem {
+  file: string;
+  line: number;
+  column: number;
+  severity: "error" | "warning" | "info";
+  rule?: string;
+  message: string;
 }

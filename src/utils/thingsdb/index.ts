@@ -1,6 +1,7 @@
 import * as monaco from 'monaco-editor';
-import type { languages, editor, Position, IRange } from 'monaco-editor';
-import { LanguageData } from './language';
+import { registerCompletionProvider } from './completion';
+import { registerHoverProvider } from './hover'; // optional
+import { LanguageData } from './data';
 
 export const registerThemes = (monacoInstance: typeof monaco) => {
   // Custom Dark Theme Layout Map
@@ -228,78 +229,6 @@ export const registerThingsDBLanguage = (monacoInstance: typeof monaco) => {
     ],
   });
 
-  monacoInstance.languages.registerCompletionItemProvider('thingsdb', {
-    triggerCharacters: ['.'],
-    provideCompletionItems: (model: editor.ITextModel, position: Position) => {
-      const textUntilPosition = model.getValueInRange({
-        startLineNumber: 1,
-        startColumn: 1,
-        endLineNumber: position.lineNumber,
-        endColumn: position.column
-      });
-
-      const suggestions: languages.CompletionItem[] = [];
-      const wordInfo = model.getWordUntilPosition(position);
-      const defaultRange: IRange = {
-        startLineNumber: position.lineNumber,
-        endLineNumber: position.lineNumber,
-        startColumn: wordInfo.startColumn,
-        endColumn: wordInfo.endColumn
-      };
-
-      // The developer typed a dot "." -> Suggest context methods
-      if (textUntilPosition.endsWith('.')) {
-        const methodGroups = [
-          ...Object.entries(LanguageData.types.bytes),
-          ...Object.entries(LanguageData.types.closure),
-          ...Object.entries(LanguageData.types.datetime),
-          ...Object.entries(LanguageData.types.dict),
-          ...Object.entries(LanguageData.types.enum),
-          ...Object.entries(LanguageData.types.error),
-          ...Object.entries(LanguageData.types.future),
-          ...Object.entries(LanguageData.types.int),
-          ...Object.entries(LanguageData.types.list),
-          ...Object.entries(LanguageData.types.mpdata),
-          ...Object.entries(LanguageData.types.room),
-          ...Object.entries(LanguageData.types.regex),
-          ...Object.entries(LanguageData.types.set),
-          ...Object.entries(LanguageData.types.string),
-          ...Object.entries(LanguageData.types.task),
-          ...Object.entries(LanguageData.types.template),
-          ...Object.entries(LanguageData.types.thing),
-          ...Object.entries(LanguageData.types.typed),
-          ...Object.entries(LanguageData.types.type)
-        ];
-
-        suggestions.push(...methodGroups.map(([name, docText]) => ({
-          label: name,
-          kind: monacoInstance.languages.CompletionItemKind.Method,
-          insertText: name,
-          documentation: docText, // Attach documentation string
-          range: defaultRange
-        })));
-      } else {
-        // General Typing -> Suggest global collection functions etc.
-        const globalGroups = [
-          { data: LanguageData.collection, kind: monacoInstance.languages.CompletionItemKind.Function },
-          { data: LanguageData.errors, kind: monacoInstance.languages.CompletionItemKind.Issue },
-          { data: LanguageData.node, kind: monacoInstance.languages.CompletionItemKind.Module },
-          { data: LanguageData.thingsdb, kind: monacoInstance.languages.CompletionItemKind.Class },
-          { data: LanguageData.procedures, kind: monacoInstance.languages.CompletionItemKind.Interface }
-        ];
-
-        globalGroups.forEach(({ data, kind }) => {
-          suggestions.push(...Object.entries(data).map(([name, docText]) => ({
-            label: name,
-            kind: kind,
-            insertText: name,
-            documentation: docText, // Attach documentation string
-            range: defaultRange
-          })));
-        });
-      }
-
-      return { suggestions };
-    }
-  });
+  registerCompletionProvider(monacoInstance);
+  registerHoverProvider(monacoInstance); // optional
 };

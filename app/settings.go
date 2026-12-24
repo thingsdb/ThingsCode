@@ -1836,3 +1836,25 @@ func (s *Settings) GitSetRemote(u *GitRemoteReq) (GitStatus, error) {
 
 	return GetGitStatus(workPath)
 }
+
+func (s *Settings) FetchLint(id string) (*Lint, error) {
+	w, err := s.getWorkspace(id)
+	if err != nil {
+		return nil, err
+	}
+	return &w.Lint, nil
+}
+
+func (s *Settings) UpdateLint(id string, enabled bool, live bool) error {
+	w, err := s.getWorkspace(id)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	w.Lint.Enabled = enabled;
+	w.Lint.Enabled = live;
+	return s.Save()
+}
+

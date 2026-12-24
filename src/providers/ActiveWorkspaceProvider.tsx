@@ -11,6 +11,7 @@ import {
   type Scope,
   type FilesAndFoldersResponse,
   type GitStatus,
+  type LintStatus,
 } from '../types';
 import { errStr } from '../utils';
 import { parse } from 'lossless-json';
@@ -49,6 +50,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
   const [fileScopes, setFileScopes] = useState<Record<string, string>>({});
   const [isExecuting, setIsExecuting] = useState<boolean>(false);
   const [gitBusy, setGitBusy] = useState(false);
+  const [lintStatus, setLintStatus] = useState<LintStatus>({enabled: false, live: false});
 
   useEffect(() => {
     if (currentWorkspace) {
@@ -85,7 +87,8 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
           _fileScopes,
           _rooms,
           _copilotProfile,
-          _lensGroups
+          _lensGroups,
+          _lint,
         ] = await Promise.all([
           emit<FilesAndFoldersResponse>('FETCH_FILES_AND_FOLDERS', currentWorkspace),
           emit<GitStatus>('GIT_STATUS', currentWorkspace),
@@ -94,10 +97,10 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
           emit<Room[]>('FETCH_ROOMS', currentWorkspace),
           emit<CopilotProfile>('FETCH_COPILOT_PROFILE', currentWorkspace),
           emit<DataLensGroup[]>('FETCH_LENS_GROUPS', currentWorkspace),
+          emit<LintStatus>('FETCH_LINT', currentWorkspace),
         ]);
 
         if (activeFetchRef.current !== currentWorkspace.id) return;
-
         setFiles(_files);
         setFolders(_folders ?? []);
         setGitStatus(_gitStatus);
@@ -106,6 +109,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         setRooms(_rooms);
         setCopilotProfile(_copilotProfile);
         setLensGroups(_lensGroups);
+        setLintStatus(_lint);
 
         const savedSelectedLensId = localStorage.getItem(`ticode-selected-lens-${currentWorkspace.id}`);
         const hasSavedLens =
@@ -767,6 +771,21 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
     }
   };
 
+  const updateLintStatus = async (enabled: boolean, live: boolean) => {
+    try {
+      const next: LintStatus = { enabled, live };
+      await emit('UPDATE_LINT', {
+        id: currentWorkspace.id,
+        ...next
+      });
+      setLintStatus(next);
+    } catch (err: unknown) {
+      console.error('Failed to set lint status:', err);
+      const message = errStr(err, 'Failed to set lint status.');
+      setErrorMessage(message);
+    }
+  };
+
   return (
     <ActiveWorkspaceContext.Provider
       value={{
@@ -788,6 +807,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         requireCommit,
         loading,
         isExecuting,
+        lintStatus,
 
         setActiveScopeState,
         setActiveContent,
@@ -819,6 +839,7 @@ export function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderPro
         gitPush,
         gitCheckout,
         gitSetRemote,
+        updateLintStatus,
       }}
     >
       {children}

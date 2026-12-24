@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/thingsdb/ThingsLint/schema"
 	"github.com/thingsdb/go-thingsdb"
 )
 
@@ -149,3 +150,18 @@ func FetchThing(conn *thingsdb.Conn, scope string, thingsId uint64) (any, error)
 	}
 	return conn.Query(scope, "return thing(id), 1;", map[string]any{"id": thingsId})
 }
+
+func FetchInterfaces(conn *thingsdb.Conn, scope string) (*schema.Interfaces, error) {
+	var ifaces schema.Interfaces
+	err := conn.QueryInto(scope, `interfaces({
+		include_builtins: true,
+		include_root: true,
+		include_types: true,
+		include_wpo_types: true,
+		include_enums: true,
+		include_procedures: true,
+		include_modules: true,
+	});`, nil, &ifaces)
+	return &ifaces, err
+}
+

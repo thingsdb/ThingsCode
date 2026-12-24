@@ -1,6 +1,7 @@
 export { ActiveWorkspaceContext } from './ActiveWorkspaceContext';
-export { WorkspaceContext } from './WorkspaceContext';
+export { ErrorContext } from './ErrorContext';
+export { EventContext } from './EventContext';
+export { LintContext } from './LintContext';
 export { ThemeContext } from './ThemeContext';
 export { WebSocketContext } from './WebSocketContext';
-export { EventContext } from './EventContext';
-export { ErrorContext } from './ErrorContext';
+export { WorkspaceContext } from './WorkspaceContext';

@@ -2,17 +2,10 @@ import { useRef, useState } from 'react';
 import { Box, Flex } from '@radix-ui/themes';
 import { Group, Panel, Separator, useDefaultLayout, type Layout } from 'react-resizable-panels';
 import { type PanelImperativeHandle, type LayoutChangedMeta } from 'react-resizable-panels';
-import StudioTopBar from './StudioTopBar';
-import StudioLeftPanel from './StudioLeftPanel';
-import StudioRightPanel from './StudioRightPanel';
-import StudioEditor from './StudioEditor';
-import StudioConsoleHeader from './StudioConsoleHeader';
-import StudioResultView from './StudioResultView';
 import type { StudioTab } from '../../types';
-import StudioLogView from './StudioLogView';
-import StudioEventView from './StudioEventView';
 import { DataLensView } from '../data-lens';
-import { useActiveWorkspace } from '../../hooks';
+import { useActiveWorkspace, useLint } from '../../hooks';
+import { StudioProblemsView, StudioEventView, StudioTopBar, StudioLeftPanel, StudioEditor, StudioConsoleHeader, StudioResultView, StudioLogView, StudioRightPanel } from '.';
 
 export default function StudioLayout() {
   const { activeLensContext } = useActiveWorkspace();
@@ -23,6 +16,7 @@ export default function StudioLayout() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isGitInitOpen, setIsGitInitOpen] = useState(false);
 
+  const { problems } = useLint();
 
   const horizontalLayout = useDefaultLayout({
     id: "ticode-main-horizontal-layout",
@@ -126,6 +120,7 @@ export default function StudioLayout() {
                     showExpandButton={showMaximizeButton}
                     isMaximized={isConsoleMaximized}
                     onToggleMaximize={handleToggleConsoleMaximize}
+                    problemsCount={problems.length}
                   />
                 </Separator>
 
@@ -143,6 +138,8 @@ export default function StudioLayout() {
                       <StudioResultView />
                     ) : consoleTab === 'events' ? (
                       <StudioEventView />
+                    ) : consoleTab === 'problems' ? (
+                      <StudioProblemsView />
                     ) : (
                       <StudioLogView />
                     )}
