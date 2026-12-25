@@ -59,7 +59,7 @@ func runGit(workPath string, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-// ensureGitIgnore ensures .ticode result sidecars (and optionally query vars) are ignored.
+// ensureGitIgnore ensures .ticode result sidecars, query vars, and lint cache are ignored.
 func ensureGitIgnore(workPath string) error {
 	ignorePath := filepath.Join(workPath, ".gitignore")
 	existing, _ := os.ReadFile(ignorePath)
@@ -68,6 +68,7 @@ func ensureGitIgnore(workPath string) error {
 	entries := []string{
 		".ticode-*-result.json",
 		".ticode-*-query-vars.json",
+		lintCacheDirName + "/",
 	}
 
 	var toAppend []string

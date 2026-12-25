@@ -13,8 +13,10 @@ export interface RunLintPayload {
   file: string;
   code: string;
   live: boolean;
+  force: boolean;
   refresh?: boolean;
 }
+
 
 export function LintProvider({ children }: LintProviderProps) {
   const { emit } = useWebSocket();
@@ -39,6 +41,8 @@ export function LintProvider({ children }: LintProviderProps) {
 
   const runLint = useCallback(
     async (payload: RunLintPayload) => {
+      lastPayloadRef.current = payload;
+
       if (timerRef.current) {
         clearTimeout(timerRef.current);
       }
@@ -69,47 +73,51 @@ export function LintProvider({ children }: LintProviderProps) {
     [emit]
   );
 
-useEffect(() => {
-  let timer: number | null = null;
+  const refreshLint = useCallback(async () => {
+    if (!lastPayloadRef.current) return;
+    await runLint({
+      ...lastPayloadRef.current,
+      force: true,
+      refresh: true,
+    });
+  }, [runLint]);
 
-  const onExecCode = (e: Event) => {
-    const execPayload = (e as CustomEvent<{
-      filename?: string;
-      file?: string;
-      scope?: string;
-      code?: string;
-      workspaceId?: string;
-    }>).detail;
+  useEffect(() => {
+    const onExecCode = (e: Event) => {
+      const execPayload = (e as CustomEvent<{
+        filename?: string;
+        file?: string;
+        scope?: string;
+        code?: string;
+        workspaceId?: string;
+      }>).detail;
 
-    if (timer) {
-      window.clearTimeout(timer);
-    }
-
-    timer = window.setTimeout(() => {
-      const target = lastPayloadRef.current ?? (execPayload?.code
-        ? {
+      const base =
+        lastPayloadRef.current ??
+        (execPayload?.code
+          ? {
             id: execPayload.workspaceId ?? activeWorkspaceId ?? '',
             scope: execPayload.scope ?? '',
             file: execPayload.file ?? execPayload.filename ?? '',
             code: execPayload.code,
             live: lintStatus.live,
           }
-        : null);
+          : null);
 
-      if (target) {
-        void runLint(target);
+      if (base) {
+        void runLint({
+          ...base,
+          force: true,
+          refresh: false, // uses runLint's built-in 400ms delay
+        });
       }
-    }, 300);
-  };
+    };
 
-  window.addEventListener('thingsdb:exec-code', onExecCode);
-  return () => {
-    window.removeEventListener('thingsdb:exec-code', onExecCode);
-    if (timer) {
-      window.clearTimeout(timer);
-    }
-  };
-}, [runLint, activeWorkspaceId, lintStatus.live]);
+    window.addEventListener('thingsdb:exec-code', onExecCode);
+    return () => {
+      window.removeEventListener('thingsdb:exec-code', onExecCode);
+    };
+  }, [runLint, activeWorkspaceId, lintStatus.live]);
 
   return (
     <LintContext.Provider
@@ -118,6 +126,7 @@ useEffect(() => {
         loading,
         error,
         runLint,
+        refreshLint,
         clearProblems,
       }}
     >

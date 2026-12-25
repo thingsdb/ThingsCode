@@ -12,7 +12,8 @@ type LintRequest struct {
 	File    string `json:"file"`
 	Code    string `json:"code"`
 	Live    bool   `json:"live"`
-	Refresh bool   `json:"refresh,omitempty"` // force re-fetch of interfaces()
+	Force   bool   `json:"force"`
+	Refresh bool   `json:"refresh,omitempty"`
 }
 
 type LintProblem struct {
@@ -33,14 +34,59 @@ func (s *Settings) RunLint(req LintRequest, wsConn *websocket.Conn) ([]LintProbl
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
+	workPath, err := ExpandHomePath(w.Workfolder)
+	if err != nil {
+		return nil, err
+	}
+
 	conn, err := s.getConn(w, wsConn)
 	if err != nil {
 		return nil, err
 	}
 
-	ifaces, err := FetchInterfaces(conn, req.Scope)
-	if err != nil {
-		return nil, err
+	// Read ifaces/sources from cache
+	cacheEntry, _ := loadLintCache(workPath, req.Scope)
+	if cacheEntry == nil {
+		cacheEntry = &LintCacheEntry{}
+	}
+	cacheDirty := false
+	ifaces := cacheEntry.Ifaces
+
+	// Fetch fresh non-builtin interfaces when cache is empty or Force is true
+	if ifaces == nil || req.Force {
+		fresh, err := FetchInterfaces(conn, req.Scope, FetchInterfacesReq{
+			include_root:       true,
+			include_types:      true,
+			include_wpo_names:  true,
+			include_enums:      true,
+			include_procedures: true,
+			include_modules:    true,
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		// Preserve cached builtins when the server version still matches
+		if ifaces != nil && cacheEntry.BuiltinsVersion != "" && fresh.Version == cacheEntry.BuiltinsVersion {
+			fresh.Builtins = ifaces.Builtins
+		}
+		ifaces = fresh
+		cacheEntry.Ifaces = ifaces
+		cacheDirty = true
+	}
+
+	if ifaces.Builtins == nil || ifaces.Version == "" || ifaces.Version != cacheEntry.BuiltinsVersion {
+		builtins, err := FetchInterfaces(conn, req.Scope, FetchInterfacesReq{
+			include_builtins: true,
+		})
+		if err != nil {
+			return nil, err
+		}
+		ifaces.Version = builtins.Version
+		ifaces.Builtins = builtins.Builtins
+		cacheEntry.BuiltinsVersion = builtins.Version
+		cacheEntry.Ifaces = ifaces
+		cacheDirty = true
 	}
 
 	sources := []schema.Source{
@@ -51,12 +97,22 @@ func (s *Settings) RunLint(req LintRequest, wsConn *websocket.Conn) ([]LintProbl
 		},
 	}
 
+	// If live: use cached sources unless missing or force
 	if req.Live {
-		liveSources, err := schema.FetchSourcesConn(conn, req.Scope)
-		if err != nil {
-			return nil, err
+		liveSources := cacheEntry.Sources
+		if len(liveSources) == 0 || req.Force {
+			liveSources, err = schema.FetchSourcesConn(conn, req.Scope)
+			if err != nil {
+				return nil, err
+			}
+			cacheEntry.Sources = liveSources
+			cacheDirty = true
 		}
 		sources = append(sources, liveSources...)
+	}
+
+	if cacheDirty {
+		_ = saveLintCache(workPath, req.Scope, cacheEntry)
 	}
 
 	diags := lint.CheckAll(ifaces, sources)

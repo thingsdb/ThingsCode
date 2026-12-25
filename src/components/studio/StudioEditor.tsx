@@ -69,6 +69,7 @@ export default function StudioEditor({ onCreateFile, onGitInit }: StudioEditorPr
       file: currentFilename,
       code: localCode,
       live: lintStatus.live,
+      force: false,
     });
   }, [
     activeWorkspaceId,

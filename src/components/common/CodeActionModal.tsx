@@ -156,7 +156,7 @@ export default function CodeActionModal({
           flexDirection: 'column',
           gap: '12px',
           overflow: 'hidden',
-           ...dragStyle,
+          ...dragStyle,
         }}
       >
         {/* HEADER */}

@@ -1,6 +1,9 @@
 package app
 
 import (
+	"log"
+	"sort"
+
 	"github.com/thingsdb/ThingsLint/schema"
 	"github.com/thingsdb/go-thingsdb"
 )
@@ -151,17 +154,52 @@ func FetchThing(conn *thingsdb.Conn, scope string, thingsId uint64) (any, error)
 	return conn.Query(scope, "return thing(id), 1;", map[string]any{"id": thingsId})
 }
 
-func FetchInterfaces(conn *thingsdb.Conn, scope string) (*schema.Interfaces, error) {
-	var ifaces schema.Interfaces
-	err := conn.QueryInto(scope, `interfaces({
-		include_builtins: true,
-		include_root: true,
-		include_types: true,
-		include_wpo_types: true,
-		include_enums: true,
-		include_procedures: true,
-		include_modules: true,
-	});`, nil, &ifaces)
-	return &ifaces, err
+type FetchInterfacesReq struct {
+	include_builtins   bool
+	include_root       bool
+	include_types      bool
+	include_wpo_types  bool
+	include_wpo_names  bool
+	include_enums      bool
+	include_procedures bool
+	include_modules    bool
 }
 
+func (r FetchInterfacesReq) ToMap() map[string]any {
+	return map[string]any{
+		"include_builtins":   r.include_builtins,
+		"include_root":       r.include_root,
+		"include_types":      r.include_types,
+		"include_wpo_types":  r.include_wpo_types,
+		"include_wpo_names":  r.include_wpo_names,
+		"include_enums":      r.include_enums,
+		"include_procedures": r.include_procedures,
+		"include_modules":    r.include_modules,
+	}
+}
+
+func FetchInterfaces(conn *thingsdb.Conn, scope string, req FetchInterfacesReq) (*schema.Interfaces, error) {
+	var ifaces schema.Interfaces
+	params := req.ToMap()
+
+	var enabled []string
+	for k, v := range params {
+		if b, ok := v.(bool); ok && b {
+			enabled = append(enabled, k)
+		}
+	}
+	sort.Strings(enabled)
+	log.Printf("FetchInterfaces scope=%q enabled=%v", scope, enabled)
+
+	err := conn.QueryInto(scope, `interfaces({
+		include_builtins:,
+		include_root:,
+		include_types:,
+		include_wpo_types:,
+		include_wpo_names:,
+		include_enums:,
+		include_procedures:,
+		include_modules:,
+	});`, params, &ifaces)
+	return &ifaces, err
+}

@@ -19,8 +19,10 @@ export interface LintContextValue {
     file: string;
     code: string;
     live: boolean;
+    force: boolean;
     refresh?: boolean;
   }) => Promise<void>;
+  refreshLint: () => Promise<void>;
   clearProblems: () => void;
 }
 

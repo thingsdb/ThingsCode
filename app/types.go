@@ -301,6 +301,7 @@ type UpdateLintReq struct {
 	ID      string `json:"id"`
 	Enabled bool   `json:"enabled"`
 	Live    bool   `json:"live"`
+	Force   bool   `json:"force"`
 }
 
 type TaskDetail struct {
