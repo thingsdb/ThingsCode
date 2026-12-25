@@ -9,9 +9,11 @@ import {
   Switch,
   Text,
 } from '@radix-ui/themes';
-import { useActiveWorkspace, useLint } from '../../hooks';
-import type { LintProblem } from '../../types';
+import { useActiveWorkspace, useActiveWorkspaceId, useLint, useWebSocket } from '../../hooks';
+import type { LintProblem, Procedure } from '../../types';
 import { UpdateIcon } from '@radix-ui/react-icons';
+import { useState } from 'react';
+import { ProcedureModal } from '../schema';
 
 export type LiveProblemTarget =
   | { kind: 'procedure'; name: string }
@@ -53,15 +55,41 @@ export default function StudioProblemsView({
   onSelectProblem,
   onOpenTarget,
 }: StudioProblemsViewProps) {
-  const { lintStatus, updateLintStatus } = useActiveWorkspace();
+  const { emit } = useWebSocket();
+  const activeId = useActiveWorkspaceId();
+  const { lintStatus, updateLintStatus, activeFile, activeScope } = useActiveWorkspace(); // adjust if scope comes from elsewhere
   const { problems, loading, error, refreshLint } = useLint();
 
-  const handleToggleEnabled = (checked: boolean) => {
-    void updateLintStatus(checked, checked ? lintStatus.live : false);
-  };
+  const [openProcedure, setOpenProcedure] = useState<Procedure | null>(null);
+  const [openingName, setOpeningName] = useState<string | null>(null);
 
-  const handleToggleLive = (checked: boolean) => {
-    void updateLintStatus(lintStatus.enabled, checked);
+  const handleOpenTarget = async (
+    target: LiveProblemTarget,
+    line: number,
+    column: number
+  ) => {
+    if (onOpenTarget) {
+      onOpenTarget(target, line, column);
+      return;
+    }
+
+    if (target.kind === 'procedure') {
+      setOpeningName(target.name);
+      try {
+        const list: Procedure[] = await emit('FETCH_PROCEDURES', {
+          id: activeId,
+          activeScope,
+        });
+        const found = list.find((pr) => pr.name === target.name);
+        if (found) {
+          setOpenProcedure(found);
+        }
+      } catch (err) {
+        console.error('Failed to fetch procedure:', err);
+      } finally {
+        setOpeningName(null);
+      }
+    }
   };
 
   return (
@@ -159,7 +187,7 @@ export default function StudioProblemsView({
         ) : (
           <Flex direction="column">
             {problems.map((p, idx) => {
-              const target = onOpenTarget ? parseLiveProblemTarget(p.file) : null;
+              const target = parseLiveProblemTarget(p.file);
 
               return (
                 <Flex
@@ -198,9 +226,10 @@ export default function StudioProblemsView({
                         size="1"
                         variant="soft"
                         color="gray"
+                        disabled={openingName === (target.kind === 'procedure' ? target.name : null)}
                         onClick={(e) => {
                           e.stopPropagation();
-                          onOpenTarget?.(target, p.line, p.column);
+                          void handleOpenTarget(target, p.line, p.column);
                         }}
                         style={{ cursor: 'pointer' }}
                       >
@@ -214,6 +243,17 @@ export default function StudioProblemsView({
           </Flex>
         )}
       </ScrollArea>
+
+      {openProcedure && (
+          <ProcedureModal
+            scope={activeScope || '@thingsdb'}
+            procedure={openProcedure}
+            onClose={() => setOpenProcedure(null)}
+            onRefreshProcedure={() => {
+              void refreshLint();
+            }}
+          />
+        )}
     </Flex>
   );
 }

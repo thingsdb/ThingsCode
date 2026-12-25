@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Dialog, Flex, Button, Box, Code } from '@radix-ui/themes';
 import { CodeEditor } from '../common';
+import { useDraggableModal } from '../../hooks';
 
 interface QueryVarsDialogProps {
   onOpenChange: (open: boolean) => void;
@@ -15,6 +16,7 @@ export default function QueryVarsDialog({
 }: QueryVarsDialogProps) {
   const [localJson, setLocalJson] = useState(configJson);
   const [isValid, setIsValid] = useState(true);
+  const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
 
   const handleEditorChange = (val: string | undefined) => {
     const content = val ?? '';
@@ -37,9 +39,15 @@ export default function QueryVarsDialog({
   };
 
   return (
-    <Dialog.Root open={true} onOpenChange={onOpenChange}>
-      <Dialog.Content style={{ maxWidth: 700, padding: '16px' }}>
-        <Dialog.Title size="3" mb="1">Runtime Arguments</Dialog.Title>
+    <Dialog.Root
+      defaultOpen
+      onOpenChange={(open) => {
+        if (!open) resetPosition();
+        onOpenChange(open);
+      }}
+    >
+      <Dialog.Content style={{ maxWidth: 700, padding: '16px', ...dragStyle }}>
+        <Dialog.Title size="3" mb="1" {...handleProps}>Runtime Arguments</Dialog.Title>
         <Dialog.Description size="2" color="gray" mb="3">
           Configure runtime arguments for this specific file. Provide a valid JSON object where keys map to variable names; for example, <Code highContrast>{'{"limit": 10}'}</Code>)  registers '<Code highContrast>limit</Code>' as an accessible variable inside your code.
         </Dialog.Description>

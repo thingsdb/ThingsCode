@@ -3,6 +3,7 @@ import { Dialog, Flex, Button, Box, Text, Tooltip, IconButton } from '@radix-ui/
 import { CopyIcon, CheckIcon } from '@radix-ui/react-icons';
 import type { EmitEvent } from '../../types';
 import { CodeEditor } from '../common';
+import { useDraggableModal } from '../../hooks';
 
 interface EventArgsModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export default function EventArgsModal({
   eventItem,
 }: EventArgsModalProps) {
   const [copied, setCopied] = useState(false);
+  const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
 
   const formattedJson = useMemo(() => {
     if (!eventItem?.args) {
@@ -39,14 +41,20 @@ export default function EventArgsModal({
   }
 
   return (
-    <Dialog.Root open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog.Root
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) resetPosition();
+        onOpenChange(open);
+      }}
+    >
       <Dialog.Content
-        style={{ maxWidth: 700, padding: '16px' }}
+        style={{ maxWidth: 700, padding: '16px', ...dragStyle }}
         onOpenAutoFocus={(event) => { event.preventDefault(); }}
       >
         <Flex justify="between" align="start" mb="1">
           <Box style={{ minWidth: 0, flexGrow: 1 }}>
-            <Dialog.Title size="3" mb="0" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <Dialog.Title size="3" mb="0" {...handleProps} style={{ display: 'inline-flex', alignItems: 'center', ...handleProps.style }}>
               Event Emit Arguments
             </Dialog.Title>
             <Dialog.Description size="2" color="gray" mt="1">
