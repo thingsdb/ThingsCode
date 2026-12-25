@@ -80,14 +80,14 @@ export default function StudioLayout() {
 
   const renderConsoleTab = (tab: StudioTab) => {
     switch (tab) {
-      case 'result':
-        return <StudioResultView />;
-      case 'events':
-        return <StudioEventView />;
-      case 'problems':
-        return <StudioProblemsView />;
-      default:
-        return <StudioLogView />;
+    case 'result':
+      return <StudioResultView />;
+    case 'events':
+      return <StudioEventView />;
+    case 'problems':
+      return <StudioProblemsView />;
+    default:
+      return <StudioLogView />;
     }
   };
 

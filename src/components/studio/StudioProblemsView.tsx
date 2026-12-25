@@ -308,7 +308,7 @@ export default function StudioProblemsView({
                           <OpenInNewWindowIcon width="12" height="12" />
                         </IconButton>
                       </Tooltip>
-)}
+                    )}
                   </Flex>
                 </Flex>
               );

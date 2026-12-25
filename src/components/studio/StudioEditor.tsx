@@ -75,6 +75,7 @@ export default function StudioEditor({ onCreateFile, onGitInit }: StudioEditorPr
   }, [
     activeWorkspaceId,
     activeScope,
+    activeFile,
     currentFilename,
     localCode,
     lintStatus.enabled,

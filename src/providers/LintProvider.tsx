@@ -83,7 +83,7 @@ export function LintProvider({ children }: LintProviderProps) {
       force: true,
       refresh: true,
     });
-  }, [runLint]);
+  }, [runLint, activeFile]);
 
   useEffect(() => {
     const onExecCode = (e: Event) => {
