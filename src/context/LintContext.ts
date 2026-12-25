@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+import type { RunLintPayload } from '../providers/LintProvider';
 
 export interface LintProblem {
   file: string;
@@ -13,15 +14,7 @@ export interface LintContextValue {
   problems: LintProblem[];
   loading: boolean;
   error: string | null;
-  runLint: (payload: {
-    id: string;
-    scope: string;
-    file: string;
-    code: string;
-    live: boolean;
-    force: boolean;
-    refresh?: boolean;
-  }) => Promise<void>;
+  runLint: (payload: RunLintPayload) => Promise<void>;
   refreshLint: () => Promise<void>;
   clearProblems: () => void;
 }

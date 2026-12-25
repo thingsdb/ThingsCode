@@ -7,13 +7,14 @@ import (
 )
 
 type LintRequest struct {
-	ID      string `json:"id"`
-	Scope   string `json:"scope"`
-	File    string `json:"file"`
-	Code    string `json:"code"`
-	Live    bool   `json:"live"`
-	Force   bool   `json:"force"`
-	Refresh bool   `json:"refresh,omitempty"`
+	ID      string         `json:"id"`
+	Scope   string         `json:"scope"`
+	File    string         `json:"file"`
+	Code    string         `json:"code"`
+	Vars    map[string]any `json:"vars"`
+	Live    bool           `json:"live"`
+	Force   bool           `json:"force"`
+	Refresh bool           `json:"refresh,omitempty"`
 }
 
 type LintProblem struct {
@@ -93,6 +94,7 @@ func (s *Settings) RunLint(req LintRequest, wsConn *websocket.Conn) ([]LintProbl
 		{
 			Name:   req.File,
 			Code:   req.Code,
+			Vars:   req.Vars,
 			IsFile: true,
 		},
 	}

@@ -232,3 +232,15 @@ export const registerThingsDBLanguage = (monacoInstance: typeof monaco) => {
   registerCompletionProvider(monacoInstance);
   registerHoverProvider(monacoInstance); // optional
 };
+
+export function parseQueryVars(raw?: string | null): Record<string, unknown> | null {
+  if (!raw || !raw.trim()) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}

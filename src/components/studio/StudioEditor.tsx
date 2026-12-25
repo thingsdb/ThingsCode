@@ -3,7 +3,7 @@ import { Box } from '@radix-ui/themes';
 import { type Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 import { useActiveWorkspace, useActiveWorkspaceId, useLint } from '../../hooks';
-import { registerThingsDBLanguage } from '../../utils/thingsdb';
+import { parseQueryVars, registerThingsDBLanguage } from '../../utils/thingsdb';
 import { NoActiveFile } from '../workspace';
 import { CodeEditor } from '../common';
 import type { LintProblem } from '../../types';
@@ -70,6 +70,7 @@ export default function StudioEditor({ onCreateFile, onGitInit }: StudioEditorPr
       code: localCode,
       live: lintStatus.live,
       force: false,
+      vars: parseQueryVars(activeFile?.queryVars ?? null),
     });
   }, [
     activeWorkspaceId,

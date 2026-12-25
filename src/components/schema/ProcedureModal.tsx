@@ -118,7 +118,7 @@ export default function ProcedureModal({
           <Dialog.Title
             size="3"
             {...handleProps}
-            style={{ margin: 0 }}
+            style={{ margin: 0, ...handleProps.style }}
           >
             <Flex align="center" justify="between">
               <Flex align="center" gap="2">

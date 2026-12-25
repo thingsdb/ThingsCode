@@ -164,7 +164,7 @@ export default function CodeActionModal({
           <Dialog.Title
             size="3"
             {...handleProps}
-            style={{ margin: 0 }}
+            style={{ margin: 0, ...handleProps.style }}
           >
             <Flex align="center" justify="between" gap="2">
               <Flex align="center" gap="2">

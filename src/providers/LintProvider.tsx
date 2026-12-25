@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LintContext } from '../context';
 import { useActiveWorkspace, useActiveWorkspaceId, useWebSocket } from '../hooks';
 import type { LintProblem } from '../types';
+import { parseQueryVars } from '../utils/thingsdb';
 
 interface LintProviderProps {
   children: React.ReactNode;
@@ -12,6 +13,7 @@ export interface RunLintPayload {
   scope: string;
   file: string;
   code: string;
+  vars?: Record<string, unknown> | null;
   live: boolean;
   force: boolean;
   refresh?: boolean;
@@ -21,7 +23,7 @@ export interface RunLintPayload {
 export function LintProvider({ children }: LintProviderProps) {
   const { emit } = useWebSocket();
   const activeWorkspaceId = useActiveWorkspaceId();
-  const { lintStatus } = useActiveWorkspace();
+  const { lintStatus, activeFile } = useActiveWorkspace();
   const [problems, setProblems] = useState<LintProblem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +79,7 @@ export function LintProvider({ children }: LintProviderProps) {
     if (!lastPayloadRef.current) return;
     await runLint({
       ...lastPayloadRef.current,
+      vars: parseQueryVars(activeFile?.queryVars ?? null),
       force: true,
       refresh: true,
     });

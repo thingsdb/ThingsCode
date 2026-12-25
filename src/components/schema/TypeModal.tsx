@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Dialog, Flex, Button, Box, Text, Badge, Tabs, } from '@radix-ui/themes';
 import type { Type } from '../../types';
 import { MethodsTab, TypeFieldsTab, TypeGeneralTab, TypeRowTab } from './';
+import { useDraggableModal } from '../../hooks';
 
 interface TypeModalProps {
   onClose: (open: boolean) => void;
@@ -19,12 +20,19 @@ export default function TypeModal({
   onRefreshType,
 }: TypeModalProps) {
   const [activeTab, setActiveTab] = useState<string>('general');
+  const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
 
   return (
-    <Dialog.Root defaultOpen onOpenChange={onClose}>
-      <Dialog.Content aria-describedby={undefined} style={{ width: '65vw', maxWidth: '1024px', padding: '16px' }}>
+    <Dialog.Root
+      defaultOpen
+      onOpenChange={(open) => {
+        if (!open) resetPosition();
+        onClose(open);
+      }}
+    >
+      <Dialog.Content aria-describedby={undefined} style={{ width: '65vw', maxWidth: '1024px', padding: '16px', ...dragStyle }}>
         <Box flexShrink="0" mb="3">
-          <Dialog.Title size="3" style={{ margin: 0 }}>
+          <Dialog.Title size="3" {...handleProps} style={{ margin: 0, ...handleProps.style }}>
             <Flex align="center" justify="between">
               <Flex align="center" gap="2">
                 <Badge size="2" color="iris" variant="surface" style={{ fontWeight: 'bold' }}>

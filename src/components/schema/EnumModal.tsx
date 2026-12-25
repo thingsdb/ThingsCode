@@ -5,6 +5,7 @@ import { HashIcon } from '../common/icons';
 import type { Enum } from '../../types';
 import { MethodsTab } from '../schema';
 import { EnumGeneralTab, EnumMembersTab } from './';
+import { useDraggableModal } from '../../hooks';
 
 interface EnumModalProps {
   onClose: (open: boolean) => void;
@@ -20,12 +21,19 @@ export default function EnumModal({
   onRefreshEnum,
 }: EnumModalProps) {
   const [activeTab, setActiveTab] = useState<string>('general');
+  const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
 
   return (
-    <Dialog.Root defaultOpen onOpenChange={onClose}>
-      <Dialog.Content aria-describedby={undefined} style={{ width: '65vw', maxWidth: '1024px', padding: '16px' }}>
+    <Dialog.Root
+      defaultOpen
+      onOpenChange={(open) => {
+        if (!open) resetPosition();
+        onClose(open);
+      }}
+    >
+      <Dialog.Content aria-describedby={undefined} style={{ width: '65vw', maxWidth: '1024px', padding: '16px', ...dragStyle }}>
         <Box flexShrink="0" mb="3">
-          <Dialog.Title size="3" style={{ margin: 0 }}>
+          <Dialog.Title size="3" {...handleProps} style={{ margin: 0, ...handleProps.style }}>
             <Flex align="center" justify="between">
               <Flex align="center" gap="2">
                 <Badge size="2" color="iris" variant="surface" style={{ fontWeight: 'bold' }}>

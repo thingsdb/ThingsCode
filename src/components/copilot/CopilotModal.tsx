@@ -16,7 +16,7 @@ import {
   Cross2Icon,
   ResetIcon,
 } from '@radix-ui/react-icons';
-import { useActiveWorkspace, useActiveWorkspaceId, useWebSocket } from '../../hooks';
+import { useActiveWorkspace, useActiveWorkspaceId, useDraggableModal, useWebSocket } from '../../hooks';
 import type { CopilotProfile, CopilotProfileInput } from '../../types';
 import { errStr } from '../../utils';
 import CopilotPromptView, { type CopilotChatMessage } from './CopilotPromptView';
@@ -45,6 +45,7 @@ export default function CopilotModal({
   const [isSaving, setIsSaving] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [editingProfile, setEditingProfile] = useState<CopilotProfile | null>(null);
+  const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
 
   const [view, setView] = useState<ModalView>(() =>
     copilotProfile ? 'prompt' : 'config'
@@ -165,8 +166,21 @@ export default function CopilotModal({
   };
 
   return (
-    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <Dialog.Content maxWidth="900px">
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          resetPosition();
+          onClose();
+        }
+      }}
+    >
+      <Dialog.Content
+        style={{
+          maxWidth: '900px',
+          ...dragStyle,
+        }}
+      >
         <Flex align="center" justify="between" mb="3">
           <Flex align="center" gap="2">
             {view === 'edit-profile' && (
@@ -182,7 +196,11 @@ export default function CopilotModal({
               </IconButton>
             )}
             <MagicWandIcon width="16" height="16" color="var(--iris-11)" />
-            <Dialog.Title size="3" mb="0">
+            <Dialog.Title
+              size="3"
+              mb="0"
+              {...handleProps}
+            >
               {view === 'prompt' && 'ThingsCode Copilot'}
               {view === 'config' && 'Copilot LLM Configuration'}
               {view === 'edit-profile' && (editingProfile ? 'Edit LLM Configuration' : 'Add LLM Configuration')}

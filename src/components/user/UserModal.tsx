@@ -12,7 +12,7 @@ import {
   PersonIcon,
 } from '@radix-ui/react-icons';
 import type { User } from '../../types';
-import { useActiveWorkspace } from '../../hooks';
+import { useActiveWorkspace, useDraggableModal } from '../../hooks';
 import CodeActionModal from '../common/CodeActionModal';
 import UserAccessTab from './UserAccessTab';
 import UserTokensTab from './UserTokensTab';
@@ -36,17 +36,28 @@ export default function UserModal({ onClose, user, onRefreshUser }: UserModalPro
   const [activeTab, setActiveTab] = useState<string>('general');
   const [actionModal, setActionModal] = useState<ActionModalState | null>(null);
   const { workspace } = useActiveWorkspace();
+  const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
 
   return (
     <>
-      <Dialog.Root defaultOpen onOpenChange={onClose}>
+      <Dialog.Root
+        defaultOpen
+        onOpenChange={(open) => {
+          if (!open) resetPosition();
+          onClose(open);
+        }}
+      >
         <Dialog.Content
           aria-describedby={undefined}
-          style={{ width: '65vw', maxWidth: '1024px', padding: '16px' }}
+          style={{ width: '65vw', maxWidth: '1024px', padding: '16px', ...dragStyle }}
         >
           {/* HEADER */}
           <Box flexShrink="0" mb="3">
-            <Dialog.Title size="3" style={{ margin: 0 }}>
+            <Dialog.Title
+              size="3"
+              {...handleProps}
+              style={{ margin: 0, ...handleProps.style }}
+            >
               <Flex align="center" justify="between">
                 <Flex align="center" gap="2">
                   <PersonIcon width="18" height="18" color="var(--iris-9)" />
