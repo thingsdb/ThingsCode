@@ -5,12 +5,13 @@ import { type PanelImperativeHandle, type LayoutChangedMeta } from 'react-resiza
 import type { StudioTab } from '../../types';
 import { DataLensView } from '../data-lens';
 import { useActiveWorkspace, useLint } from '../../hooks';
-import { StudioProblemsView, StudioEventView, StudioTopBar, StudioLeftPanel, StudioEditor, StudioConsoleHeader, StudioResultView, StudioLogView, StudioRightPanel } from '.';
+import { StudioProblemsView, StudioEventView, StudioTopBar, StudioLeftPanel, StudioEditor, StudioConsoleHeader, StudioResultView, StudioLogView, StudioRightPanel, StudioConsolePaneHeader } from '.';
 
 export default function StudioLayout() {
   const { activeLensContext } = useActiveWorkspace();
   const editorPanelRef = useRef<PanelImperativeHandle>(null);
   const [consoleTab, setConsoleTab] = useState<StudioTab>('result');
+  const [secondaryConsoleTab, setSecondaryConsoleTab] = useState<StudioTab | null>(null);
   const [cachedEditorSize, setCachedEditorSize] = useState<number | null>(null);
   const [isConsoleMaximized, setIsConsoleMaximized] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -65,6 +66,31 @@ export default function StudioLayout() {
 
   const showMaximizeButton = editorPercentage >= 25 || isConsoleMaximized;
 
+
+  const consoleSplitLayout = useDefaultLayout({
+    id: "ticode-console-split-layout",
+    storage: localStorage,
+  });
+
+  const handleToggleConsoleSplit = () => {
+    setSecondaryConsoleTab((prev) =>
+      prev === null ? (consoleTab === 'problems' ? 'result' : 'problems') : null
+    );
+  };
+
+  const renderConsoleTab = (tab: StudioTab) => {
+    switch (tab) {
+      case 'result':
+        return <StudioResultView />;
+      case 'events':
+        return <StudioEventView />;
+      case 'problems':
+        return <StudioProblemsView />;
+      default:
+        return <StudioLogView />;
+    }
+  };
+
   return (
     <Flex
       direction="column"
@@ -117,6 +143,8 @@ export default function StudioLayout() {
                   <StudioConsoleHeader
                     consoleTab={consoleTab}
                     setConsoleTab={setConsoleTab}
+                    isSplit={secondaryConsoleTab !== null}
+                    onToggleSplit={handleToggleConsoleSplit}
                     showExpandButton={showMaximizeButton}
                     isMaximized={isConsoleMaximized}
                     onToggleMaximize={handleToggleConsoleMaximize}
@@ -130,18 +158,47 @@ export default function StudioLayout() {
                       width: '100%',
                       height: '100%',
                       backgroundColor: 'var(--gray-surface)',
-                      borderTop: '1px solid var(--gray-4)'
+                      borderTop: '1px solid var(--gray-4)',
                     }}
                     p="0"
                   >
-                    {consoleTab === 'result' ? (
-                      <StudioResultView />
-                    ) : consoleTab === 'events' ? (
-                      <StudioEventView />
-                    ) : consoleTab === 'problems' ? (
-                      <StudioProblemsView />
+                    {secondaryConsoleTab === null ? (
+                      renderConsoleTab(consoleTab)
                     ) : (
-                      <StudioLogView />
+                      <Group
+                        orientation="horizontal"
+                        defaultLayout={consoleSplitLayout.defaultLayout}
+                        onLayoutChanged={consoleSplitLayout.onLayoutChanged}
+                      >
+                        <Panel id="console-left-panel" defaultSize={50} minSize={20}>
+                          <Flex direction="column" height="100%">
+                            <StudioConsolePaneHeader
+                              activeTab={consoleTab}
+                              onChangeTab={setConsoleTab}
+                              problemsCount={problems.length}
+                            />
+                            <Box style={{ flexGrow: 1, minHeight: 0 }}>
+                              {renderConsoleTab(consoleTab)}
+                            </Box>
+                          </Flex>
+                        </Panel>
+
+                        <Separator className="resize-handle" />
+
+                        <Panel id="console-right-panel" defaultSize={50} minSize={20}>
+                          <Flex direction="column" height="100%">
+                            <StudioConsolePaneHeader
+                              activeTab={secondaryConsoleTab}
+                              onChangeTab={setSecondaryConsoleTab}
+                              problemsCount={problems.length}
+                              onClose={() => setSecondaryConsoleTab(null)}
+                            />
+                            <Box style={{ flexGrow: 1, minHeight: 0 }}>
+                              {renderConsoleTab(secondaryConsoleTab)}
+                            </Box>
+                          </Flex>
+                        </Panel>
+                      </Group>
                     )}
                   </Box>
                 </Panel>

@@ -1,19 +1,19 @@
 import {
   Badge,
   Box,
-  Button,
   Flex,
   IconButton,
   ScrollArea,
   Spinner,
   Switch,
   Text,
+  Tooltip,
 } from '@radix-ui/themes';
-import { useActiveWorkspace, useActiveWorkspaceId, useLint, useWebSocket } from '../../hooks';
-import type { LintProblem, Procedure } from '../../types';
-import { UpdateIcon } from '@radix-ui/react-icons';
+import { CheckCircledIcon, OpenInNewWindowIcon, UpdateIcon } from '@radix-ui/react-icons';
 import { useState } from 'react';
-import { ProcedureModal } from '../schema';
+import { useActiveWorkspace, useActiveWorkspaceId, useLint, useWebSocket } from '../../hooks';
+import type { Enum, LintProblem, Procedure, Type } from '../../types';
+import { EnumModal, ProcedureModal, TypeModal } from '../schema';
 
 export type LiveProblemTarget =
   | { kind: 'procedure'; name: string }
@@ -51,17 +51,51 @@ function parseLiveProblemTarget(file: string): LiveProblemTarget | null {
   return null;
 }
 
+function getTargetKey(target: LiveProblemTarget): string {
+  if (target.kind === 'procedure') return `procedure:${target.name}`;
+  if (target.kind === 'enum_method') return `enum:${target.enumName}`;
+  return `type:${target.typeName}`;
+}
+
 export default function StudioProblemsView({
   onSelectProblem,
   onOpenTarget,
 }: StudioProblemsViewProps) {
   const { emit } = useWebSocket();
   const activeId = useActiveWorkspaceId();
-  const { lintStatus, updateLintStatus, activeFile, activeScope } = useActiveWorkspace(); // adjust if scope comes from elsewhere
+  const { lintStatus, updateLintStatus, activeScope } = useActiveWorkspace();
   const { problems, loading, error, refreshLint } = useLint();
 
   const [openProcedure, setOpenProcedure] = useState<Procedure | null>(null);
-  const [openingName, setOpeningName] = useState<string | null>(null);
+  const [openEnum, setOpenEnum] = useState<Enum | null>(null);
+  const [openType, setOpenType] = useState<Type | null>(null);
+  const [openingKey, setOpeningKey] = useState<string | null>(null);
+
+  const scope = activeScope || '@thingsdb';
+
+  const refreshOpenEnum = async (enumId: number) => {
+    try {
+      const list: Enum[] = await emit('FETCH_ENUMS', { id: activeId, scope });
+      const found = list.find((e) => e.enumId === enumId) ?? null;
+      setOpenEnum(found);
+    } catch (err) {
+      console.error('Failed to refresh enum:', err);
+    } finally {
+      void refreshLint();
+    }
+  };
+
+  const refreshOpenType = async (typeId: number) => {
+    try {
+      const list: Type[] = await emit('FETCH_TYPES', { id: activeId, scope });
+      const found = list.find((t) => t.typeId === typeId) ?? null;
+      setOpenType(found);
+    } catch (err) {
+      console.error('Failed to refresh type:', err);
+    } finally {
+      void refreshLint();
+    }
+  };
 
   const handleOpenTarget = async (
     target: LiveProblemTarget,
@@ -73,22 +107,56 @@ export default function StudioProblemsView({
       return;
     }
 
-    if (target.kind === 'procedure') {
-      setOpeningName(target.name);
-      try {
+    const key = getTargetKey(target);
+    setOpeningKey(key);
+    try {
+      if (target.kind === 'procedure') {
         const list: Procedure[] = await emit('FETCH_PROCEDURES', {
           id: activeId,
-          activeScope,
+          scope,
         });
         const found = list.find((pr) => pr.name === target.name);
-        if (found) {
-          setOpenProcedure(found);
-        }
-      } catch (err) {
-        console.error('Failed to fetch procedure:', err);
-      } finally {
-        setOpeningName(null);
+        if (found) setOpenProcedure(found);
+      } else if (target.kind === 'enum_method') {
+        const list: Enum[] = await emit('FETCH_ENUMS', {
+          id: activeId,
+          scope,
+        });
+        const found = list.find((e) => e.name === target.enumName);
+        if (found) setOpenEnum(found);
+      } else if (target.kind === 'type_method') {
+        const list: Type[] = await emit('FETCH_TYPES', {
+          id: activeId,
+          scope,
+        });
+        const found = list.find((t) => t.name === target.typeName);
+        if (found) setOpenType(found);
       }
+    } catch (err) {
+      console.error('Failed to open target:', err);
+    } finally {
+      setOpeningKey(null);
+    }
+  };
+
+  const handleToggleEnabled = (checked: boolean) => {
+    void updateLintStatus(checked, checked ? lintStatus.live : false);
+  };
+
+  const handleToggleLive = (checked: boolean) => {
+    void updateLintStatus(lintStatus.enabled, checked);
+  };
+
+  const handleOnNavigateToType = async (name: string) => {
+    try {
+      const list: Type[] = await emit('FETCH_TYPES', {
+        id: activeId,
+        scope,
+      });
+      const found = list.find((t) => t.name === name) ?? null;
+      setOpenType(found);
+    } catch (err) {
+      console.error('Failed to navigate to type:', err);
     }
   };
 
@@ -179,11 +247,14 @@ export default function StudioProblemsView({
             </Text>
           </Box>
         ) : problems.length === 0 ? (
-          <Box p="3">
+          <Flex align="center" gap="2" p="3">
+            <CheckCircledIcon width="15" height="15" color="var(--green-9)" />
             <Text size="2" color="gray">
-              No problems detected in open files.
+              {lintStatus.live
+                ? `No problems detected in open files or live scope (${scope}).`
+                : 'No problems detected in open files.'}
             </Text>
-          </Box>
+          </Flex>
         ) : (
           <Flex direction="column">
             {problems.map((p, idx) => {
@@ -222,20 +293,22 @@ export default function StudioProblemsView({
                       {p.file}:{p.line}:{p.column}
                     </Text>
                     {target && (
-                      <Button
-                        size="1"
-                        variant="soft"
-                        color="gray"
-                        disabled={openingName === (target.kind === 'procedure' ? target.name : null)}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void handleOpenTarget(target, p.line, p.column);
-                        }}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        Open
-                      </Button>
-                    )}
+                      <Tooltip content={`Open ${target.kind.replace('_', ' ')}`}>
+                        <IconButton
+                          size="1"
+                          variant="ghost"
+                          color="gray"
+                          disabled={openingKey === getTargetKey(target)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleOpenTarget(target, p.line, p.column);
+                          }}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <OpenInNewWindowIcon width="12" height="12" />
+                        </IconButton>
+                      </Tooltip>
+)}
                   </Flex>
                 </Flex>
               );
@@ -245,15 +318,38 @@ export default function StudioProblemsView({
       </ScrollArea>
 
       {openProcedure && (
-          <ProcedureModal
-            scope={activeScope || '@thingsdb'}
-            procedure={openProcedure}
-            onClose={() => setOpenProcedure(null)}
-            onRefreshProcedure={() => {
-              void refreshLint();
-            }}
-          />
-        )}
+        <ProcedureModal
+          scope={scope}
+          procedure={openProcedure}
+          onClose={() => setOpenProcedure(null)}
+          onRefreshProcedure={() => {
+            void refreshLint();
+          }}
+        />
+      )}
+
+      {openEnum && (
+        <EnumModal
+          scope={scope}
+          enu={openEnum}
+          onClose={() => setOpenEnum(null)}
+          onRefreshEnum={() => {
+            void refreshOpenEnum(openEnum.enumId);
+          }}
+        />
+      )}
+
+      {openType && (
+        <TypeModal
+          scope={scope}
+          tp={openType}
+          onClose={() => setOpenType(null)}
+          onRefreshType={() => {
+            void refreshOpenType(openType.typeId);
+          }}
+          onNavigateToType={handleOnNavigateToType}
+        />
+      )}
     </Flex>
   );
 }

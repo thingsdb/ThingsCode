@@ -1,13 +1,24 @@
-import { ChevronUpIcon, DragHandleHorizontalIcon } from "@radix-ui/react-icons";
-import { Button, ChevronDownIcon, Flex, SegmentedControl } from "@radix-ui/themes";
-import type { Result, StudioTab } from "../../types";
-import { NodeStatusBadge } from "../common";
-import { useActiveWorkspace, useEvent } from "../../hooks";
-import { useMemo } from "react";
+import {
+  ChevronUpIcon,
+  ColumnsIcon,
+  DragHandleHorizontalIcon,
+} from "@radix-ui/react-icons";
+import {
+  Button,
+  ChevronDownIcon,
+  Flex,
+  IconButton,
+  Tooltip,
+} from "@radix-ui/themes";
+import type { StudioTab } from "../../types";
+import { StudioConsoleTabs } from ".";
+
 
 interface StudioConsoleHeaderProps {
   consoleTab: StudioTab;
-  setConsoleTab: (tab: StudioTab) => void
+  setConsoleTab: (tab: StudioTab) => void;
+  isSplit: boolean;
+  onToggleSplit: () => void;
   showExpandButton: boolean;
   isMaximized: boolean;
   onToggleMaximize: () => void;
@@ -17,17 +28,13 @@ interface StudioConsoleHeaderProps {
 export default function StudioConsoleHeader({
   consoleTab,
   setConsoleTab,
+  isSplit,
+  onToggleSplit,
   showExpandButton,
   isMaximized,
   onToggleMaximize,
   problemsCount,
 }: StudioConsoleHeaderProps) {
-  const { activeFile } = useActiveWorkspace();
-  const { emitEvents, warnings } = useEvent();
-
-  const result = useMemo<Result | null>(() => {
-    return activeFile?.result ?? null;
-  }, [activeFile?.result]);
 
   return (
     <Flex
@@ -35,7 +42,7 @@ export default function StudioConsoleHeader({
       align="center"
       justify="between"
       style={{
-        height: 32,
+        height: isSplit ? 24 : 32,
         backgroundColor: 'var(--gray-2)',
         borderBottom: '1px solid var(--gray-4)',
         userSelect: 'none',
@@ -44,50 +51,53 @@ export default function StudioConsoleHeader({
     >
       <div
         className="action-tabs-container"
+        style={{ display: 'flex', alignItems: 'center', zIndex: 1 }}
+      >
+        {!isSplit && (
+          <StudioConsoleTabs
+            value={consoleTab}
+            onValueChange={setConsoleTab}
+            problemsCount={problemsCount}
+          />
+        )}
+      </div>
+
+      <div
         style={{
-          display: 'flex',
-          gap: '8px',
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%)',
+          color: 'var(--gray-8)',
+          pointerEvents: 'none',
         }}
       >
-        <SegmentedControl.Root
-          size="1"
-          value={consoleTab}
-          onValueChange={(value) => { setConsoleTab(value as StudioTab); }}
-          className="cursor-pointer"
-        >
-          <SegmentedControl.Item value="result" style={result?.error ? { backgroundColor: "var(--red-7)" } : {}}>
-            Result
-          </SegmentedControl.Item>
-          <SegmentedControl.Item value="events">
-            Events {emitEvents.length > 0 && `(${emitEvents.length})`}
-          </SegmentedControl.Item>
-          <SegmentedControl.Item value="log">
-            Log {warnings.length > 0 && `(${warnings.length})`}
-          </SegmentedControl.Item>
-          <SegmentedControl.Item
-            value="problems"
-            style={{
-              minWidth: '110px',
-              justifyContent: 'center',
-              ...(problemsCount > 0 ? { backgroundColor: 'var(--red-7)' } : {}),
-            }}
-          >
-            Problems {problemsCount > 0 && `(${problemsCount})`}
-          </SegmentedControl.Item>
-        </SegmentedControl.Root>
-      </div>
-      <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', color: 'var(--gray-8)' }}>
         <DragHandleHorizontalIcon width="20" height="20" />
       </div>
+
       <Flex align="center" gap="2" style={{ zIndex: 1 }}>
-        <NodeStatusBadge />
+        <Tooltip content={isSplit ? "Close split view" : "Split console panel"}>
+          <IconButton
+            size="1"
+            variant={isSplit ? "soft" : "ghost"}
+            color={isSplit ? "iris" : "gray"}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSplit();
+            }}
+            style={{ cursor: 'pointer' }}
+          >
+            <ColumnsIcon width="14" height="14" />
+          </IconButton>
+        </Tooltip>
+
         {showExpandButton && (
           <Button
             size="1"
             variant="ghost"
             color="gray"
             onClick={(e) => {
-              e.stopPropagation(); // Stop the click from causing accidental panel dragging actions!
+              e.stopPropagation();
               onToggleMaximize();
             }}
             title={isMaximized ? "Restore Editor Panel Size" : "Maximize Console View"}
@@ -102,6 +112,5 @@ export default function StudioConsoleHeader({
         )}
       </Flex>
     </Flex>
-
   );
 }

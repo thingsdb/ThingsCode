@@ -5,13 +5,14 @@ import { useTheme } from '../../hooks';
 import { useEffect, useState } from 'react';
 import { QueryVarsDialog, ScopeSelector } from '../studio';
 import { AboutModal } from '../workspace';
-import { Search } from '../common';
+import { NodeStatusBadge, Search } from '../common';
 import { SearchIndexType, type SearchRecord } from '../../types';
 import { ThingExplorerModal } from '../thingsdb';
 import { MyUserModal } from '../user';
 import { DiagramLauncher } from '../diagram';
 import { isDialogOpen } from '../../utils';
 import { CopilotModal, DocsHelpModal } from '../copilot';
+
 
 
 export default function StudioTopBar() {
@@ -252,6 +253,8 @@ export default function StudioTopBar() {
 
       {/* Right side */}
       <Flex align="center" gap="2">
+        <NodeStatusBadge />
+        <Separator orientation="vertical" size="1" />
         <Tooltip content="Open ThingsDB GitHub organization">
           <IconButton
             variant="ghost"
