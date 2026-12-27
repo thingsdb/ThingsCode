@@ -561,3 +561,23 @@ type GitRemoteReq struct {
 	ID        string `json:"id"`
 	RemoteURL string `json:"remoteUrl"`
 }
+
+type LintRequest struct {
+	ID      string         `json:"id"`
+	Scope   string         `json:"scope"`
+	File    string         `json:"file"`
+	Code    string         `json:"code"`
+	Vars    map[string]any `json:"vars"`
+	Live    bool           `json:"live"`
+	Force   bool           `json:"force"`
+	Refresh bool           `json:"refresh,omitempty"`
+}
+
+type LintProblem struct {
+	File     string `json:"file"`
+	Line     int    `json:"line"`
+	Column   int    `json:"column"`
+	Severity string `json:"severity"` // "error" | "warning" | "info"
+	Rule     string `json:"rule,omitempty"`
+	Message  string `json:"message"`
+}

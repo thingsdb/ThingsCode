@@ -403,3 +403,10 @@ export interface LintProblem {
   rule?: string;
   message: string;
 }
+
+export interface EditorJumpTarget {
+  file: string;
+  line: number;
+  column: number;
+  nonce: number; // ensures re-clicking the same problem still jumps
+}

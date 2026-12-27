@@ -12,6 +12,7 @@ import {
 } from "@radix-ui/themes";
 import type { StudioTab } from "../../types";
 import { StudioConsoleTabs } from ".";
+import { SpliConsoleIcon } from "../common/icons";
 
 
 interface StudioConsoleHeaderProps {
@@ -87,7 +88,7 @@ export default function StudioConsoleHeader({
             }}
             style={{ cursor: 'pointer' }}
           >
-            <ColumnsIcon width="14" height="14" />
+            <SpliConsoleIcon />
           </IconButton>
         </Tooltip>
 

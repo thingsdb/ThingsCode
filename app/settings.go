@@ -1853,8 +1853,7 @@ func (s *Settings) UpdateLint(id string, enabled bool, live bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	w.Lint.Enabled = enabled;
-	w.Lint.Enabled = live;
+	w.Lint.Enabled = enabled
+	w.Lint.Live = live
 	return s.Save()
 }
-

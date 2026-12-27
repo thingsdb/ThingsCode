@@ -1,23 +1,53 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Box, Flex } from '@radix-ui/themes';
 import { Group, Panel, Separator, useDefaultLayout, type Layout } from 'react-resizable-panels';
 import { type PanelImperativeHandle, type LayoutChangedMeta } from 'react-resizable-panels';
-import type { StudioTab } from '../../types';
+import type { StudioTab, EditorJumpTarget } from '../../types';
 import { DataLensView } from '../data-lens';
 import { useActiveWorkspace, useLint } from '../../hooks';
 import { StudioProblemsView, StudioEventView, StudioTopBar, StudioLeftPanel, StudioEditor, StudioConsoleHeader, StudioResultView, StudioLogView, StudioRightPanel, StudioConsolePaneHeader } from '.';
+
+
+const CONSOLE_SPLIT_TAB_KEY = 'ticode-console-split-tab';
+const VALID_CONSOLE_TABS: StudioTab[] = ['result', 'events', 'problems', 'log'];
+
+function readStoredSplitTab(): StudioTab | null {
+  try {
+    const raw = localStorage.getItem(CONSOLE_SPLIT_TAB_KEY);
+    if (!raw) return null;
+    return VALID_CONSOLE_TABS.includes(raw as StudioTab) ? (raw as StudioTab) : null;
+  } catch {
+    return null;
+  }
+}
+
 
 export default function StudioLayout() {
   const { activeLensContext } = useActiveWorkspace();
   const editorPanelRef = useRef<PanelImperativeHandle>(null);
   const [consoleTab, setConsoleTab] = useState<StudioTab>('result');
-  const [secondaryConsoleTab, setSecondaryConsoleTab] = useState<StudioTab | null>(null);
+  const [secondaryConsoleTab, setSecondaryConsoleTab] = useState<StudioTab | null>(() =>
+    readStoredSplitTab()
+  );
   const [cachedEditorSize, setCachedEditorSize] = useState<number | null>(null);
   const [isConsoleMaximized, setIsConsoleMaximized] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isGitInitOpen, setIsGitInitOpen] = useState(false);
+  const [editorJump, setEditorJump] = useState<EditorJumpTarget | null>(null);
 
   const { problems } = useLint();
+
+  useEffect(() => {
+    try {
+      if (secondaryConsoleTab === null) {
+        localStorage.removeItem(CONSOLE_SPLIT_TAB_KEY);
+      } else {
+        localStorage.setItem(CONSOLE_SPLIT_TAB_KEY, secondaryConsoleTab);
+      }
+    } catch {
+      // ignore storage quota / privacy errors
+    }
+  }, [secondaryConsoleTab]);
 
   const horizontalLayout = useDefaultLayout({
     id: "ticode-main-horizontal-layout",
@@ -85,7 +115,16 @@ export default function StudioLayout() {
     case 'events':
       return <StudioEventView />;
     case 'problems':
-      return <StudioProblemsView />;
+      return (
+        <StudioProblemsView
+          onJumpToFile={(p) => setEditorJump({
+            file: p.file,
+            line: p.line,
+            column: p.column,
+            nonce: Date.now()
+          })}
+        />
+      );
     default:
       return <StudioLogView />;
     }
@@ -136,6 +175,8 @@ export default function StudioLayout() {
                   <StudioEditor
                     onCreateFile={() => { setIsCreateOpen(true); }}
                     onGitInit={() => setIsGitInitOpen(true)}
+                    jumpTarget={editorJump}
+                    onJumpComplete={(nonce) => setEditorJump((prev) => (prev?.nonce === nonce ? null : prev))}
                   />
                 </Panel>
 

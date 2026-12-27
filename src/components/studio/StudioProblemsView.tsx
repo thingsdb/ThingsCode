@@ -22,6 +22,7 @@ export type LiveProblemTarget =
 
 interface StudioProblemsViewProps {
   onSelectProblem?: (problem: LintProblem) => void;
+  onJumpToFile?: (problem: LintProblem) => void; // optional if distinct from row select
   onOpenTarget?: (target: LiveProblemTarget, line: number, column: number) => void;
 }
 
@@ -59,6 +60,7 @@ function getTargetKey(target: LiveProblemTarget): string {
 
 export default function StudioProblemsView({
   onSelectProblem,
+  onJumpToFile,
   onOpenTarget,
 }: StudioProblemsViewProps) {
   const { emit } = useWebSocket();
@@ -160,6 +162,7 @@ export default function StudioProblemsView({
     }
   };
 
+
   return (
     <Flex direction="column" height="100%">
       {/* Toolbar */}
@@ -259,6 +262,22 @@ export default function StudioProblemsView({
           <Flex direction="column">
             {problems.map((p, idx) => {
               const target = parseLiveProblemTarget(p.file);
+              const isOpeningTarget = target ? openingKey === getTargetKey(target) : false;
+
+              const handleLocationClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+                e.stopPropagation();
+
+                if (target) {
+                  void handleOpenTarget(target, p.line, p.column);
+                  return;
+                }
+
+                if (onJumpToFile) {
+                  onJumpToFile(p);
+                } else {
+                  onSelectProblem?.(p);
+                }
+              };
 
               return (
                 <Flex
@@ -289,25 +308,58 @@ export default function StudioProblemsView({
                   </Flex>
 
                   <Flex align="center" gap="2" style={{ flexShrink: 0 }}>
-                    <Text size="1" color="gray">
-                      {p.file}:{p.line}:{p.column}
-                    </Text>
-                    {target && (
-                      <Tooltip content={`Open ${target.kind.replace('_', ' ')}`}>
-                        <IconButton
-                          size="1"
-                          variant="ghost"
-                          color="gray"
-                          disabled={openingKey === getTargetKey(target)}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void handleOpenTarget(target, p.line, p.column);
-                          }}
-                          style={{ cursor: 'pointer' }}
+                    {target ? (
+                      <>
+                        <Text size="1" color="gray">
+                          {p.file}:{p.line}:{p.column}
+                        </Text>
+                        <Tooltip content={`Open ${target.kind.replace('_', ' ')}`}>
+                          <IconButton
+                            size="1"
+                            variant="ghost"
+                            color="gray"
+                            disabled={isOpeningTarget}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleOpenTarget(target, p.line, p.column);
+                            }}
+                            style={{ cursor: 'pointer' }}
+                          >
+                            <OpenInNewWindowIcon width="12" height="12" />
+                          </IconButton>
+                        </Tooltip>
+                      </>
+                    ) : (
+                      <Flex align="center" gap="2" style={{ flexShrink: 0 }}>
+                        <Tooltip
+                          content={
+                            `Jump to ${p.file}:${p.line}:${p.column}`
+                          }
                         >
-                          <OpenInNewWindowIcon width="12" height="12" />
-                        </IconButton>
-                      </Tooltip>
+                          <button
+                            type="button"
+                            disabled={isOpeningTarget}
+                            onClick={handleLocationClick}
+                            style={{
+                              all: 'unset',
+                              cursor: isOpeningTarget ? 'default' : 'pointer',
+                              fontSize: 'var(--font-size-1)',
+                              color: 'var(--gray-11)',
+                              textDecoration: 'underline',
+                              textUnderlineOffset: '2px',
+                              textDecorationColor: 'transparent',
+                            }}
+                            onMouseEnter={(e) => {
+                              if (!isOpeningTarget) e.currentTarget.style.textDecorationColor = 'currentColor';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.textDecorationColor = 'transparent';
+                            }}
+                          >
+                            {p.file}:{p.line}:{p.column}
+                          </button>
+                        </Tooltip>
+                      </Flex>
                     )}
                   </Flex>
                 </Flex>

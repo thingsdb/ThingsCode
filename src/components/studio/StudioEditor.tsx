@@ -6,14 +6,21 @@ import { useActiveWorkspace, useActiveWorkspaceId, useLint } from '../../hooks';
 import { parseQueryVars, registerThingsDBLanguage } from '../../utils/thingsdb';
 import { NoActiveFile } from '../workspace';
 import { CodeEditor } from '../common';
-import type { LintProblem } from '../../types';
+import type { EditorJumpTarget, LintProblem } from '../../types';
 
 interface StudioEditorProps {
   onCreateFile: () => void;
   onGitInit: () => void;
+  jumpTarget?: EditorJumpTarget | null;
+  onJumpComplete?: (nonce: number) => void;
 }
 
-export default function StudioEditor({ onCreateFile, onGitInit }: StudioEditorProps) {
+export default function StudioEditor({
+  onCreateFile,
+  onGitInit,
+  jumpTarget,
+  onJumpComplete,
+}: StudioEditorProps) {
   const activeWorkspaceId = useActiveWorkspaceId();
   const {
     isExecuting,
@@ -92,6 +99,27 @@ export default function StudioEditor({ onCreateFile, onGitInit }: StudioEditorPr
       queryVars: activeFile?.queryVars
     };
   }, [currentFilename, activeScope, activeFile?.queryVars]);
+
+  useEffect(() => {
+    if (!jumpTarget) return;
+    if (jumpTarget.file !== currentFilename) return;
+
+    const editorInstance = editorRef.current;
+    if (!editorInstance) return;
+
+    const model = editorInstance.getModel();
+    const maxLine = model ? model.getLineCount() : Math.max(1, jumpTarget.line);
+    const lineNumber = Math.min(Math.max(1, jumpTarget.line), maxLine);
+    const maxCol = model ? model.getLineMaxColumn(lineNumber) : Math.max(1, jumpTarget.column);
+    const column = Math.min(Math.max(1, jumpTarget.column), maxCol);
+
+    const pos = { lineNumber, column };
+    editorInstance.revealPositionInCenter(pos);
+    editorInstance.setPosition(pos);
+    editorInstance.focus();
+
+    onJumpComplete?.(jumpTarget.nonce);
+  }, [jumpTarget, currentFilename, onJumpComplete]);
 
   useEffect(() => {
     if (!currentFilename) return;
