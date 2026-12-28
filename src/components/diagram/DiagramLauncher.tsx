@@ -222,6 +222,7 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
       )}
       {viewType && (
         <TypeModal
+          key={`type-modal-from-diagram-${viewTypeId ?? 0}`}
           onClose={handleCloseTypeModal}
           tp={viewType}
           onNavigateToType={handleOnNavigateToType}
@@ -233,6 +234,7 @@ export default function DiagramLauncher({ scope, disabled }: DiagramLauncherProp
       )}
       {viewEnum && (
         <EnumModal
+          key={`enum-modal-from-diagram-${viewEnumId ?? 0}`}
           onClose={handleCloseEnumModal}
           enu={viewEnum}
           scope={scope}

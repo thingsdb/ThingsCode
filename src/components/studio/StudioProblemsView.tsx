@@ -397,6 +397,7 @@ export default function StudioProblemsView({
 
       {openEnum && (
         <EnumModal
+          key={`enum-modal-from-problems-${openEnum?.enumId ?? 0}`}
           initialTab={enumModalFocus?.tab}
           initialSearch={enumModalFocus?.search}
           scope={scope}
@@ -413,6 +414,7 @@ export default function StudioProblemsView({
 
       {openType && (
         <TypeModal
+          key={`type-modal-from-problems-${openType?.typeId ?? 0}`}
           initialTab={typeModalFocus?.tab}
           initialSearch={typeModalFocus?.search}
           scope={scope}

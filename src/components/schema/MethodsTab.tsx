@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Flex, Text, Box, Badge, TextField, IconButton, Button, Tooltip } from '@radix-ui/themes';
 import {
   InfoCircledIcon,
@@ -62,6 +62,9 @@ export default function MethodsTab({
   const [searchQuery, setSearchQuery] = useState(initialSearch ?? '');
   const [actionModal, setActionModal] = useState<ActionModalState | null>(null);
 
+  const pendingInitialSelectRef = useRef(Boolean(initialSearch?.trim()));
+  const lastInitialSearchRef = useRef(initialSearch);
+
   const isEnum = editorPathPrefix === 'enum';
   const isType = editorPathPrefix === 'type';
   const canModifyMethods = (isType || isEnum) && Boolean(targetName);
@@ -96,9 +99,38 @@ export default function MethodsTab({
     }
   }, [methodNames]);
 
+  useEffect(() => {
+    if (initialSearch === lastInitialSearchRef.current) return;
+    lastInitialSearchRef.current = initialSearch;
+
+    const nextQuery = initialSearch ?? '';
+    setSearchQuery(nextQuery);
+    pendingInitialSelectRef.current = Boolean(nextQuery.trim());
+  }, [initialSearch]);
+
+  useEffect(() => {
+    if (filtered.length === 0) {
+      queueMicrotask(() => {
+        setSelectedMethodName(null);
+      });
+      return;
+    }
+
+    queueMicrotask(() => {
+      if (pendingInitialSelectRef.current) {
+        pendingInitialSelectRef.current = false;
+        setSelectedMethodName(filtered[0]);
+        return;
+      }
+
+      setSelectedMethodName((prev) =>
+        prev && filtered.includes(prev) ? prev : filtered[0]
+      );
+    });
+  }, [filtered]);
+
   const openAddMethodModal = () => {
     if (!targetName) return;
-
 
     setActionModal({
       title: `Add Method to '${targetName}'`,
@@ -207,6 +239,7 @@ export default function MethodsTab({
               placeholder="Search name..."
               value={searchQuery}
               onChange={(e) => {
+                pendingInitialSelectRef.current = false;
                 setSearchQuery(e.target.value);
               }}
               size="1"
@@ -222,6 +255,7 @@ export default function MethodsTab({
                     variant="ghost"
                     color="gray"
                     onClick={() => {
+                      pendingInitialSelectRef.current = false;
                       setSearchQuery('');
                     }}
                     style={{ cursor: 'pointer', height: '16px', width: '16px' }}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Dialog, Flex, Button, Box, Text, Badge, Tabs, } from '@radix-ui/themes';
 import type { Type } from '../../types';
 import { MethodsTab, TypeFieldsTab, TypeGeneralTab, TypeRowTab } from './';
@@ -24,13 +24,8 @@ export default function TypeModal({
   onRefreshType,
 }: TypeModalProps) {
   const [activeTab, setActiveTab] = useState<string>(initialTab ?? 'general');
-  const [methodSearch, setMethodSearch] = useState<string>(initialSearch ?? '');
   const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
 
-  useEffect(() => {
-    setActiveTab(initialTab || 'general');
-    setMethodSearch(initialSearch ?? '');
-  }, [tp.name, initialTab, initialSearch]);
 
   return (
     <Dialog.Root
@@ -108,7 +103,7 @@ export default function TypeModal({
                 targetName={tp.name}
                 scope={scope}
                 onRefresh={onRefreshType}
-                initialSearch={methodSearch}
+                initialSearch={initialSearch}
               />
             </Tabs.Content>
 

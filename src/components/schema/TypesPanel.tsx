@@ -301,6 +301,7 @@ export default function TypesPanel({ scope }: TypesPanelProps) {
 
       {viewType && (
         <TypeModal
+          key={`type-modal-from-panel-${viewTypeId ?? 0}`}
           onClose={() => {
             setViewTypeId(null);
           }}

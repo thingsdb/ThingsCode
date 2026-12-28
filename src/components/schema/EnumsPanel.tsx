@@ -293,6 +293,7 @@ export default function EnumsPanel({ scope }: EnumsPanelProps) {
 
       {viewEnum && (
         <EnumModal
+          key={`enum-modal-from-panel-${viewEnumId ?? 0}`}
           onClose={() => {
             setViewEnumId(null);
           }}
