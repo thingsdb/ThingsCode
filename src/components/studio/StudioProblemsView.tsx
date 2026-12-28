@@ -12,7 +12,7 @@ import {
 import { CheckCircledIcon, OpenInNewWindowIcon, UpdateIcon } from '@radix-ui/react-icons';
 import { useState } from 'react';
 import { useActiveWorkspace, useActiveWorkspaceId, useLint, useWebSocket } from '../../hooks';
-import type { Enum, LintProblem, Procedure, Type } from '../../types';
+import type { Enum, LintProblem, ModalFocus, Procedure, Type } from '../../types';
 import { EnumModal, ProcedureModal, TypeModal } from '../schema';
 
 export type LiveProblemTarget =
@@ -73,6 +73,9 @@ export default function StudioProblemsView({
   const [openType, setOpenType] = useState<Type | null>(null);
   const [openingKey, setOpeningKey] = useState<string | null>(null);
 
+  const [enumModalFocus, setEnumModalFocus] = useState<ModalFocus | null>(null);
+  const [typeModalFocus, setTypeModalFocus] = useState<ModalFocus | null>(null);
+
   const scope = activeScope || '@thingsdb';
 
   const refreshOpenEnum = async (enumId: number) => {
@@ -125,14 +128,26 @@ export default function StudioProblemsView({
           scope,
         });
         const found = list.find((e) => e.name === target.enumName);
-        if (found) setOpenEnum(found);
+        if (found) {
+          setEnumModalFocus({
+            tab: 'methods',
+            search: target.methodName ?? '',
+          });
+          setOpenEnum(found);
+        }
       } else if (target.kind === 'type_method') {
         const list: Type[] = await emit('FETCH_TYPES', {
           id: activeId,
           scope,
         });
         const found = list.find((t) => t.name === target.typeName);
-        if (found) setOpenType(found);
+        if (found) {
+          setTypeModalFocus({
+            tab: 'methods',
+            search: target.methodName ?? '',
+          });
+          setOpenType(found);
+        }
       }
     } catch (err) {
       console.error('Failed to open target:', err);
@@ -382,9 +397,14 @@ export default function StudioProblemsView({
 
       {openEnum && (
         <EnumModal
+          initialTab={enumModalFocus?.tab}
+          initialSearch={enumModalFocus?.search}
           scope={scope}
           enu={openEnum}
-          onClose={() => setOpenEnum(null)}
+          onClose={() => {
+            setOpenEnum(null);
+            setEnumModalFocus(null);
+          }}
           onRefreshEnum={() => {
             void refreshOpenEnum(openEnum.enumId);
           }}
@@ -393,9 +413,14 @@ export default function StudioProblemsView({
 
       {openType && (
         <TypeModal
+          initialTab={typeModalFocus?.tab}
+          initialSearch={typeModalFocus?.search}
           scope={scope}
           tp={openType}
-          onClose={() => setOpenType(null)}
+          onClose={() => {
+            setOpenType(null);
+            setTypeModalFocus(null);
+          }}
           onRefreshType={() => {
             void refreshOpenType(openType.typeId);
           }}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog, Flex, Button, Box, Text, Badge, Tabs } from '@radix-ui/themes';
 import { QuoteIcon, DividerHorizontalIcon, TokensIcon, CubeIcon } from '@radix-ui/react-icons';
 import { HashIcon } from '../common/icons';
@@ -8,6 +8,8 @@ import { EnumGeneralTab, EnumMembersTab } from './';
 import { useDraggableModal } from '../../hooks';
 
 interface EnumModalProps {
+  initialTab?: string;
+  initialSearch?: string;
   onClose: (open: boolean) => void;
   enu: Enum;
   scope: string;
@@ -15,13 +17,21 @@ interface EnumModalProps {
 }
 
 export default function EnumModal({
+  initialTab,
+  initialSearch,
   onClose,
   enu,
   scope,
   onRefreshEnum,
 }: EnumModalProps) {
-  const [activeTab, setActiveTab] = useState<string>('general');
+  const [activeTab, setActiveTab] = useState<string>(initialTab ?? 'general');
+  const [methodSearch, setMethodSearch] = useState<string>(initialSearch ?? '');
   const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
+
+  useEffect(() => {
+    setActiveTab(initialTab || 'general');
+    setMethodSearch(initialSearch ?? '');
+  }, [enu.name, initialTab, initialSearch]);
 
   return (
     <Dialog.Root
@@ -99,6 +109,7 @@ export default function EnumModal({
             {/* METHODS */}
             <Tabs.Content value="methods" style={{ height: '100%' }}>
               <MethodsTab
+                initialSearch={methodSearch}
                 methods={enu.methods}
                 editorPathPrefix="enum"
                 targetName={enu.name}

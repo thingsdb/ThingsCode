@@ -410,3 +410,8 @@ export interface EditorJumpTarget {
   column: number;
   nonce: number; // ensures re-clicking the same problem still jumps
 }
+
+export type ModalFocus = {
+  tab: 'methods';
+  search: string;
+};

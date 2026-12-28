@@ -16,6 +16,7 @@ import type { Method } from '../../types';
 import { CodeEditor, CodeActionModal} from '../common';
 
 interface MethodsTabProps {
+  initialSearch?: string;
   methods: Record<string, Method> | undefined;
   editorPathPrefix: 'enum' | 'type' | string;
   /** Name of the owning Type or Enum */
@@ -48,6 +49,7 @@ function buildMethodClosure(methodName: string, method: Method): string {
 }
 
 export default function MethodsTab({
+  initialSearch,
   methods,
   editorPathPrefix,
   targetName,
@@ -57,7 +59,7 @@ export default function MethodsTab({
   const { requireCommit, workspace } = useActiveWorkspace();
 
   const [selectedMethodName, setSelectedMethodName] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialSearch ?? '');
   const [actionModal, setActionModal] = useState<ActionModalState | null>(null);
 
   const isEnum = editorPathPrefix === 'enum';

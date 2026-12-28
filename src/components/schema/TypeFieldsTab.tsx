@@ -215,6 +215,7 @@ export default function TypeFieldsTab({
   const actionModalElement = actionModal && (
     <CodeActionModal
       open={true}
+      lint={true}
       onClose={(open) => {
         if (!open) setActionModal(null);
       }}
