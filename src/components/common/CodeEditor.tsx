@@ -7,10 +7,9 @@ export interface CodeEditorProps
   extends Omit<EditorProps, 'theme' | 'value' | 'defaultValue' | 'onChange'> {
   value: string;
   onChange?: (value: string) => void;
-  /** Optional ref so parent toolbars (Format, Insert, etc.) can access the editor instance */
-  editorInstanceRef?: React.MutableRefObject<editor.IStandaloneCodeEditor | null>;
+  /** Optional ref so parent toolbarscan access the editor instance */
+  editorInstanceRef?: React.RefObject<editor.IStandaloneCodeEditor | null>;
 }
-
 export default function CodeEditor({
   value,
   onChange,
@@ -58,6 +57,7 @@ export default function CodeEditor({
     }
     onMount?.(ed, monacoInstance);
   };
+  console.log(options);
 
   return (
     <Editor

@@ -238,6 +238,7 @@ export default function ModuleConfTab({
   const configModal = isConfigModalOpen && (
     <CodeActionModal
       open={true}
+      lint={true}
       onClose={(open) => {
         if (!open) setIsConfigModalOpen(false);
       }}

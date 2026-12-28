@@ -84,7 +84,7 @@ export default function ProceduresPanel({ scope }: ProceduresPanelProps) {
       description: `Add a new procedure to ${scope}.`,
       initialCode: [
         `// Create a new procedure in ${scope}`,
-        `new_procedure('<PROCEDURE_NAME>', |arg1| {`,
+        `new_procedure('<PROCEDURE_NAME>', |arg1: any| -> (any) {`,
         `    "Optional docstring describing this procedure";`,
         `    arg1;`,
         `});`,
@@ -364,6 +364,7 @@ export default function ProceduresPanel({ scope }: ProceduresPanelProps) {
       {actionModal && (
         <CodeActionModal
           open={true}
+          lint={true}
           onClose={(open) => {
             if (!open) setActionModal(null);
           }}

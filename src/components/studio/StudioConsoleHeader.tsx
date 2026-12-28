@@ -1,6 +1,5 @@
 import {
   ChevronUpIcon,
-  ColumnsIcon,
   DragHandleHorizontalIcon,
 } from "@radix-ui/react-icons";
 import {

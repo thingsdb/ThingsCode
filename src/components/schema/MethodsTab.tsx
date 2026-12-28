@@ -96,14 +96,14 @@ export default function MethodsTab({
 
   const openAddMethodModal = () => {
     if (!targetName) return;
-    const escapedTarget = targetName.replace(/'/g, "\\'");
+
 
     setActionModal({
       title: `Add Method to '${targetName}'`,
       description: `Define a new method closure on ${entityLabel} '${targetName}' in ${scope}.`,
       initialCode: [
         `// Add a method to ${entityLabel} '${targetName}' (first closure argument is 'this')`,
-        `${modFn}('${escapedTarget}', 'add', '<METHOD_NAME>', |this| {`,
+        `${modFn}('${targetName}', 'add', '<METHOD_NAME>', |this| -> (${targetName}) {`,
         `    "Optional docstring describing this method";`,
         `    this;`,
         `});`,
@@ -145,6 +145,7 @@ export default function MethodsTab({
   const actionModalElement = actionModal && (
     <CodeActionModal
       open={true}
+      lint={true}
       onClose={(open) => {
         if (!open) setActionModal(null);
       }}

@@ -111,6 +111,7 @@ export default function ProcedureDefinitionTab({
       {isEditOpen && (
         <CodeActionModal
           open={true}
+          lint={true}
           onClose={(open) => {
             if (!open) setIsEditOpen(false);
           }}
