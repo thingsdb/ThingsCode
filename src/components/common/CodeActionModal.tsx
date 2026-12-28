@@ -6,7 +6,6 @@ import {
   PlayIcon,
   CodeIcon,
   CheckCircledIcon,
-  MagnifyingGlassIcon,
 } from '@radix-ui/react-icons';
 import type { editor } from 'monaco-editor';
 import { useWebSocket, useActiveWorkspaceId, useDraggableModal } from '../../hooks';
@@ -18,6 +17,7 @@ import {
   useModalLint,
   type CodeActionLintOptions,
 } from './useModalLint';
+import { LintSearchIcon } from './icons';
 
 export type { CodeActionLintOptions } from './useModalLint';
 
@@ -245,7 +245,7 @@ export default function CodeActionModal({
                 }}
                 style={{ cursor: isRunning || !code.trim() ? 'not-allowed' : 'pointer' }}
               >
-                <MagnifyingGlassIcon width="14" height="14" />
+                <LintSearchIcon />
                 Lint
               </Button>
             )}
