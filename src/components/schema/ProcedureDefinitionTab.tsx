@@ -99,7 +99,7 @@ export default function ProcedureDefinitionTab({
               fontFamily: 'monospace',
               minimap: { enabled: false },
               automaticLayout: true,
-              lineNumbers: 'off',
+              lineNumbers: 'on',
               scrollbar: { vertical: 'visible', horizontal: 'visible' },
               tabSize: 4,
             }}
