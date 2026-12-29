@@ -56,7 +56,7 @@ export default function MethodsTab({
   scope,
   onRefresh,
 }: MethodsTabProps) {
-  const { requireCommit, workspace } = useActiveWorkspace();
+  const { requireCommit, workspace, lintStatus } = useActiveWorkspace();
 
   const [selectedMethodName, setSelectedMethodName] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState(initialSearch ?? '');
@@ -179,7 +179,7 @@ export default function MethodsTab({
   const actionModalElement = actionModal && (
     <CodeActionModal
       open={true}
-      lint={true}
+      lint={lintStatus.enabled}
       onClose={(open) => {
         if (!open) setActionModal(null);
       }}

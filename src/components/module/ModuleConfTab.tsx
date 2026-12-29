@@ -139,7 +139,7 @@ export default function ModuleConfTab({
   confError,
   onRefreshModule,
 }: ModuleConfTabProps) {
-  const { workspace } = useActiveWorkspace();
+  const { workspace, lintStatus } = useActiveWorkspace();
 
   const [viewMode, setViewMode] = useState<'hints' | 'raw'>('hints');
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
@@ -238,7 +238,7 @@ export default function ModuleConfTab({
   const configModal = isConfigModalOpen && (
     <CodeActionModal
       open={true}
-      lint={true}
+      lint={lintStatus.enabled}
       onClose={(open) => {
         if (!open) setIsConfigModalOpen(false);
       }}

@@ -34,7 +34,7 @@ export default function ProcedureDefinitionTab({
   procedure,
   onRefreshProcedure,
 }: ProcedureDefinitionTabProps) {
-  const { requireCommit, workspace } = useActiveWorkspace();
+  const { requireCommit, workspace, lintStatus } = useActiveWorkspace();
   const [isEditOpen, setIsEditOpen] = useState(false);
 
   if (!procedure.definition) {
@@ -111,7 +111,7 @@ export default function ProcedureDefinitionTab({
       {isEditOpen && (
         <CodeActionModal
           open={true}
-          lint={true}
+          lint={lintStatus.enabled}
           onClose={(open) => {
             if (!open) setIsEditOpen(false);
           }}

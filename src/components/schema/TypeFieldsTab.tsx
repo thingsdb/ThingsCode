@@ -67,7 +67,7 @@ export default function TypeFieldsTab({
   onNavigateToType,
   onRefreshType,
 }: TypeFieldsTabProps) {
-  const { requireCommit, workspace } = useActiveWorkspace();
+  const { requireCommit, workspace, lintStatus } = useActiveWorkspace();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedFields, setExpandedFields] = useState<Record<string, boolean>>({});
@@ -215,7 +215,7 @@ export default function TypeFieldsTab({
   const actionModalElement = actionModal && (
     <CodeActionModal
       open={true}
-      lint={true}
+      lint={lintStatus.enabled}
       onClose={(open) => {
         if (!open) setActionModal(null);
       }}

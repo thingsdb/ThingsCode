@@ -29,7 +29,7 @@ interface ActionModalState {
 export default function ProceduresPanel({ scope }: ProceduresPanelProps) {
   const { emit } = useWebSocket();
   const activeId = useActiveWorkspaceId();
-  const { requireCommit, workspace } = useActiveWorkspace();
+  const { requireCommit, workspace, lintStatus } = useActiveWorkspace();
 
   const [procedures, setProcedures] = useState<Procedure[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -364,7 +364,7 @@ export default function ProceduresPanel({ scope }: ProceduresPanelProps) {
       {actionModal && (
         <CodeActionModal
           open={true}
-          lint={true}
+          lint={lintStatus.enabled}
           onClose={(open) => {
             if (!open) setActionModal(null);
           }}
