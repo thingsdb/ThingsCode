@@ -581,3 +581,8 @@ type LintProblem struct {
 	Rule     string `json:"rule,omitempty"`
 	Message  string `json:"message"`
 }
+
+type ClearSessionReq struct {
+	ID    string `json:"id"`
+	Scope string `json:"scope"`
+}

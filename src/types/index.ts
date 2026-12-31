@@ -51,6 +51,12 @@ export interface Warning {
   Timestamp: number;
 }
 
+// OnSession is direct from go-thingsdb
+export interface OnSession {
+  Scope: string;
+  Timestamp: number;
+}
+
 export interface NodeInfo {
   nodeId: number;
   status: string;

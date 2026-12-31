@@ -12,3 +12,5 @@ require (
 require github.com/vmihailenco/tagparser/v2 v2.0.0 // indirect
 
 // replace github.com/thingsdb/ThingsLint => ../ThingsLint
+
+replace github.com/thingsdb/go-thingsdb => ../go-thingsdb

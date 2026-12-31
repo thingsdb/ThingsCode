@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { type EmitEvent, type NodeStatus, type Warning } from '../types';
+import { type EmitEvent, type NodeStatus, type OnSession, type Warning } from '../types';
 import { EventContext } from '../context';
 
 interface EventProviderProps {
@@ -11,6 +11,7 @@ export function EventProvider({children}: EventProviderProps) {
   const [workspaceID, setWorkspaceID] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<Warning[]>([]);
   const [emitEvents, setEmitEvents] = useState<EmitEvent[]>([]);
+  const [sessions, setSessions] = useState<Record<string, number>>({});
 
   const activeWorkspaceIDRef = useRef(workspaceID);
 
@@ -29,6 +30,20 @@ export function EventProvider({children}: EventProviderProps) {
 
   const appendWarning = useCallback((warning: Warning) => {
     setWarnings(prev => [...prev, warning]);
+  }, []);
+
+  const setSession = useCallback((session: OnSession) => {
+    setSessions((prev) => ({
+      ...prev,
+      [session.Scope]: session.Timestamp,
+    }));
+  }, []);
+
+  const clearSession = useCallback((scope: string) => {
+    setSessions((prev) => {
+      const { [scope]: _, ...rest } = prev;
+      return rest;
+    });
   }, []);
 
   const appendEmitEvent = useCallback((emitEvent: EmitEvent) => {
@@ -50,10 +65,13 @@ export function EventProvider({children}: EventProviderProps) {
       nodeStatus,
       warnings,
       emitEvents,
+      sessions,
 
       setWorkspace,
       setNodeStatus,
       appendWarning,
+      setSession,
+      clearSession,
       appendEmitEvent,
       clearWarnings,
       clearEmitEvents,

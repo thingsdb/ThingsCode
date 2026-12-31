@@ -22,6 +22,7 @@ import (
 
 // Settings
 var currentSettings *Settings
+var sessionsFn = ".ticode-thingsdb-sessions.mp"
 
 func InitSettings(settingsFile string) *Settings {
 	settings, err := loadOrCreateSettings(settingsFile)
@@ -1370,6 +1371,8 @@ func (s *Settings) getCopilotProfile(id string) (*CopilotProfile, error) {
 	return cp, nil
 }
 
+var fn = "/tmp/sessions.mp"
+
 func (s *Settings) getConn(ws *Workspace, wsConn *websocket.Conn) (*thingsdb.Conn, error) {
 	if ws.conn != nil && ws.conn.IsConnected() {
 		s.WM.Register(ws.ID, wsConn)
@@ -1383,6 +1386,14 @@ func (s *Settings) getConn(ws *Workspace, wsConn *websocket.Conn) (*thingsdb.Con
 	conn := thingsdb.NewConn(ws.Host, uint16(ws.Port), config)
 	conn.ReconnectionAttempts = 1
 	conn.AutoReconnect = false
+
+	workPath, err := ExpandHomePath(ws.Workfolder)
+	if err == nil {
+		fn = filepath.Join(workPath, sessionsFn)
+		if err := conn.SetSessionsFn(&fn); err != nil {
+			log.Printf("failed to create session storage file (%s); %v (ignored)", fn, err)
+		}
+	}
 
 	if err := conn.Connect(); err != nil {
 		return nil, err
@@ -1415,7 +1426,6 @@ func (s *Settings) getConn(ws *Workspace, wsConn *websocket.Conn) (*thingsdb.Con
 	for _, room := range ws.Rooms {
 		if room.Room != nil {
 			room.Join(ws.ID, conn)
-
 		}
 	}
 
@@ -1448,6 +1458,16 @@ func (s *Settings) registerNodeHandlers(workspaceID string, conn *thingsdb.Conn)
 		pkg := WSPackage{
 			Type:    "ON_WARNING",
 			Payload: we,
+		}
+		for _, wsConn := range wsConns {
+			_ = wsConn.WriteJSON(&pkg)
+		}
+	}
+	conn.OnSession = func(se *thingsdb.OnSession) {
+		wsConns := s.WM.GetConnections(workspaceID)
+		pkg := WSPackage{
+			Type:    "ON_SESSION",
+			Payload: se,
 		}
 		for _, wsConn := range wsConns {
 			_ = wsConn.WriteJSON(&pkg)
@@ -1856,4 +1876,20 @@ func (s *Settings) UpdateLint(id string, enabled bool, live bool) error {
 	w.Lint.Enabled = enabled
 	w.Lint.Live = live
 	return s.Save()
+}
+
+func (s *Settings) ClearSession(req *ClearSessionReq, wsConn *websocket.Conn) error {
+	w, err := s.getWorkspace(req.ID)
+	if err != nil {
+		return err
+	}
+
+	w.mu.Lock()
+	conn, err := s.getConn(w, wsConn)
+	w.mu.Unlock()
+	if err != nil {
+		return err
+	}
+
+	return conn.ClearSession(req.Scope)
 }

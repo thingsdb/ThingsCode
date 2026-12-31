@@ -68,6 +68,7 @@ func ensureGitIgnore(workPath string) error {
 	entries := []string{
 		".ticode-*-result.json",
 		".ticode-*-query-vars.json",
+		sessionsFn,
 		lintCacheDirName + "/",
 	}
 

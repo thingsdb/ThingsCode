@@ -19,6 +19,12 @@ import {
 } from './useModalLint';
 import { LintSearchIcon } from './icons';
 
+
+const MIN_EDITOR_HEIGHT = 140;
+const MAX_EDITOR_HEIGHT = 460;
+const MIN_RESULT_HEIGHT = 96;
+
+
 export type { CodeActionLintOptions } from './useModalLint';
 
 export interface CodeActionModalProps {
@@ -70,6 +76,39 @@ export default function CodeActionModal({
   const [executionResult, setExecutionResult] = useState<Result | null>(null);
   const [prevResetKey, setPrevResetKey] = useState(resetKey);
   const { style: dragStyle, handleProps, resetPosition } = useDraggableModal();
+
+  const [editorHeight, setEditorHeight] = useState(320);
+  const dragStateRef = useRef<{ startY: number; startHeight: number } | null>(null);
+
+  const handleSplitPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStateRef.current = { startY: e.clientY, startHeight: editorHeight };
+  };
+
+  const handleSplitPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag) return;
+    const deltaY = e.clientY - drag.startY;
+    const maxAllowed = Math.max(
+      MIN_EDITOR_HEIGHT,
+      window.innerHeight * 0.9 - 260 - MIN_RESULT_HEIGHT,
+    );
+    const next = Math.min(
+      Math.min(MAX_EDITOR_HEIGHT, maxAllowed),
+      Math.max(MIN_EDITOR_HEIGHT, drag.startHeight + deltaY),
+    );
+    setEditorHeight(next);
+  };
+
+  const handleSplitPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStateRef.current) {
+      dragStateRef.current = null;
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    }
+  };
 
   if (resetKey !== prevResetKey) {
     setPrevResetKey(resetKey);
@@ -145,6 +184,7 @@ export default function CodeActionModal({
           width: '60vw',
           maxWidth: '960px',
           maxHeight: '90vh',
+          height: '72vh',
           padding: '16px',
           display: 'flex',
           flexDirection: 'column',
@@ -202,7 +242,12 @@ export default function CodeActionModal({
             )}
           </Flex>
 
-          <Box style={{ height: '320px', border: '1px solid var(--gray-5)', borderRadius: 'var(--radius-3)', overflow: 'hidden' }}>
+          <Box style={{
+            height: `${editorHeight}px`,
+            border: '1px solid var(--gray-5)',
+            borderRadius: 'var(--radius-3)',
+            overflow: 'hidden'
+          }}>
             <CodeEditor
               language="thingsdb"
               path={lintState.config.file}
@@ -288,7 +333,40 @@ export default function CodeActionModal({
           </Flex>
         </Flex>
 
-        <Flex direction="column" style={{ height: '124px', minHeight: 0, flexShrink: 0 }}>
+        <Box
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize query editor and result"
+          onPointerDown={handleSplitPointerDown}
+          onPointerMove={handleSplitPointerMove}
+          onPointerUp={handleSplitPointerUp}
+          onPointerCancel={handleSplitPointerUp}
+          onDoubleClick={() => setEditorHeight(320)}
+          style={{
+            height: '8px',
+            margin: '-4px 0',
+            cursor: 'row-resize',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            touchAction: 'none',
+            flexShrink: 0,
+          }}
+        >
+          <Box
+            style={{
+              width: '48px',
+              height: '3px',
+              borderRadius: '999px',
+              background: 'var(--gray-6)',
+            }}
+          />
+        </Box>
+
+        <Flex direction="column" style={{
+          flex: 1,
+          minHeight: MIN_RESULT_HEIGHT
+        }}>
           <Text size="1" weight="bold" color="gray" mb="1" style={{ flexShrink: 0 }}>
             {executionResult ? 'Result' : lintState.config.enabled ? 'Lint / Result' : 'Result'}
           </Text>

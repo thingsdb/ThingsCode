@@ -57,7 +57,6 @@ export default function CodeEditor({
     }
     onMount?.(ed, monacoInstance);
   };
-  console.log(options);
 
   return (
     <Editor

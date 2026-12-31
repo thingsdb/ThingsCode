@@ -1,11 +1,11 @@
-import { Flex, Text, Button, Tooltip, IconButton, Separator, Box, Badge } from '@radix-ui/themes';
-import { ExitIcon, MoonIcon, PlayIcon, SunIcon, UpdateIcon, GitHubLogoIcon, ReaderIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, CubeIcon, PersonIcon, MixerHorizontalIcon, MagicWandIcon } from '@radix-ui/react-icons';
-import { useActiveWorkspace, useError, useWebSocket } from '../../hooks';
+import { Flex, Text, Button, Tooltip, IconButton, Separator, Box, Badge, DropdownMenu } from '@radix-ui/themes';
+import { ExitIcon, MoonIcon, PlayIcon, SunIcon, UpdateIcon, GitHubLogoIcon, ReaderIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, CubeIcon, PersonIcon, MixerHorizontalIcon, MagicWandIcon, ClockIcon, TrashIcon, EyeOpenIcon } from '@radix-ui/react-icons';
+import { useActiveWorkspace, useError, useEvent, useWebSocket } from '../../hooks';
 import { useTheme } from '../../hooks';
 import { useEffect, useState } from 'react';
 import { QueryVarsDialog, ScopeSelector } from '../studio';
 import { AboutModal } from '../workspace';
-import { NodeStatusBadge, Search } from '../common';
+import { CodeActionModal, NodeStatusBadge, Search } from '../common';
 import { SearchIndexType, type SearchRecord } from '../../types';
 import { ThingExplorerModal } from '../thingsdb';
 import { MyUserModal } from '../user';
@@ -14,8 +14,14 @@ import { isDialogOpen } from '../../utils';
 import { CopilotModal, DocsHelpModal } from '../copilot';
 
 
+const SESSION_INSPECT_CODE = [
+  'deep(2);        // Expand nested fields (e.g. refresh)',
+  'session_get();  // Full session + settings (use `session()` for data only)',
+].join('\n');
+
 
 export default function StudioTopBar() {
+  const { sessions, clearSession } = useEvent();
   const { status, emit } = useWebSocket();
   const { copilotProfile, loading, activeScope, activeFile, setActiveScopeState, setActiveFile, updateQueryVars, activeFilename, refreshScopes, activeContent, workspace, isExecuting, execCode, scopes, files } = useActiveWorkspace();
   const { appearance, toggleAppearance } = useTheme();
@@ -27,11 +33,17 @@ export default function StudioTopBar() {
   const [isMyUserOpen, setIsMyUserOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const [isDocsOpen, setIsDocsOpen] = useState(false);
+  const [isClearingSession, setIsClearingSession] = useState(false);
+  const [isViewSessionOpen, setIsViewSessionOpen] = useState(false);
 
   const { setErrorMessage } = useError();
 
   const isTiCode = activeFilename?.endsWith('.ti') ?? false;
   const isCollectionScope = activeScope?.startsWith('@collection:') ?? false;
+
+  const activeSessionTimestamp = activeScope && sessions ? sessions[activeScope] : undefined;
+  const hasActiveSession = activeSessionTimestamp !== undefined;
+
 
   const handleLogout = async () => {
     setErrorMessage(null);
@@ -45,6 +57,25 @@ export default function StudioTopBar() {
     }
     window.history.pushState({}, '', '/');
     window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  const handleClearSession = async () => {
+    if (!activeScope || status !== 'connected') return;
+    setErrorMessage(null);
+    setIsClearingSession(true);
+    try {
+      await emit('CLEAR_SESSION', {
+        id: workspace.id,
+        scope: activeScope,
+      });
+    } catch (e) {
+      setErrorMessage(
+        e instanceof Error ? e.message : 'Failed to clear session',
+      );
+    } finally {
+      setIsClearingSession(false);
+      clearSession(activeScope);
+    }
   };
 
   const handleExecuteCode = () => {
@@ -219,6 +250,58 @@ export default function StudioTopBar() {
             <MagicWandIcon width="16" height="16" />
           </IconButton>
 
+          {hasActiveSession && activeScope && (
+            <>
+              <Separator orientation="vertical" size="1" />
+              <DropdownMenu.Root>
+                <Tooltip content={`Active session (${new Date(activeSessionTimestamp).toLocaleTimeString()})`}>
+                  <DropdownMenu.Trigger>
+                    <IconButton
+                      variant="ghost"
+                      color="amber"
+                      size="2"
+                      disabled={isRefreshing || loading || isClearingSession}
+                      className={
+                        isRefreshing || loading || isClearingSession
+                          ? 'cursor-not-allowed'
+                          : 'cursor-pointer'
+                      }
+                    >
+                      <ClockIcon width="16" height="16" />
+                    </IconButton>
+                  </DropdownMenu.Trigger>
+                </Tooltip>
+
+                <DropdownMenu.Content size="1" align="end">
+                  <DropdownMenu.Label>
+                    Session: {activeScope}
+                  </DropdownMenu.Label>
+                  <DropdownMenu.Item disabled>
+                    {new Date(activeSessionTimestamp).toLocaleString()}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Separator />
+                  <DropdownMenu.Item
+                    onSelect={() => {
+                      setIsViewSessionOpen(true);
+                    }}
+                  >
+                    <EyeOpenIcon width="14" height="14" />
+                    View session
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    color="red"
+                    disabled={status !== 'connected' || isClearingSession}
+                    onSelect={() => {
+                      void handleClearSession();
+                    }}
+                  >
+                    <TrashIcon width="14" height="14" />
+                    Clear session
+                  </DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Root>
+            </>
+          )}
           {workspace.type && <Separator orientation="vertical" size="1" /> }
 
           {workspace.type === 'production' && (
@@ -372,6 +455,20 @@ export default function StudioTopBar() {
       {isDocsOpen && (
         <DocsHelpModal
           onClose={() => { setIsDocsOpen(false); }}
+        />
+      )}
+      {isViewSessionOpen && activeScope && (
+        <CodeActionModal
+          open={true}
+          onClose={(open) => {
+            if (!open) setIsViewSessionOpen(false);
+          }}
+          title={`Inspect session (${activeScope})`}
+          description={`Run session_get() in ${activeScope}.`}
+          scope={activeScope}
+          initialCode={SESSION_INSPECT_CODE}
+          requireCommit={false}
+          environment={workspace.type}
         />
       )}
     </Flex>

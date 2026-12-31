@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { WebSocketContext } from '../context';
-import type { EmitEvent, NodeStatus, Warning, WebsocketStatus } from '../types';
+import type { EmitEvent, NodeStatus, OnSession, Warning, WebsocketStatus } from '../types';
 import { useEvent } from '../hooks';
 import { stringify } from 'lossless-json';
 
@@ -29,7 +29,7 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
   const [status, setStatus] = useState<WebsocketStatus>('connecting');
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
-  const { setNodeStatus, appendWarning, appendEmitEvent } = useEvent();
+  const { setNodeStatus, appendWarning, appendEmitEvent, setSession } = useEvent();
 
   type PendingRequest = {
     resolve: (val: unknown) => void;
@@ -98,6 +98,10 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
         } else if (msg.type === 'ON_EMIT') {
           const emitEvent = msg.payload as EmitEvent;
           appendEmitEvent(emitEvent);
+        } else if (msg.type === 'ON_SESSION') {
+          const session = msg.payload as OnSession;
+          session.Timestamp = Date.now();
+          setSession(session);
         } else if (msg.id && pendingRequest) {
           const { resolve, reject } = pendingRequest;
           pendingRequestsRef.current.delete(msg.id);
