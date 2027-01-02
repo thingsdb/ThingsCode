@@ -128,6 +128,15 @@ export interface Procedure {
   arguments: string[];
 }
 
+export interface Func {
+  name: string;
+  withSideEffects: boolean;
+  createdAt: number;
+  definition?: string;  // only when having CHANGE permissions on scope
+  doc?: string;  // only when docstring is available
+  arguments: string[];
+}
+
 export interface Method {
   withSideEffects: boolean;
   definition: string;

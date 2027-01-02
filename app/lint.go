@@ -40,6 +40,7 @@ func (s *Settings) RunLint(req LintRequest, wsConn *websocket.Conn) ([]LintProbl
 			include_types:      true,
 			include_wpo_names:  true,
 			include_enums:      true,
+			include_funcs:      true,
 			include_procedures: true,
 			include_modules:    true,
 		})

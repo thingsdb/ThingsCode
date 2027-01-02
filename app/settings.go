@@ -1114,6 +1114,20 @@ func (s *Settings) FetchProcedures(c *ForScope, wsConn *websocket.Conn) ([]Proce
 	return FetchProcedures(conn, c.Scope)
 }
 
+func (s *Settings) FetchFuncs(c *ForScope, wsConn *websocket.Conn) ([]Func, error) {
+	w, err := s.getWorkspace(c.ID)
+	if err != nil {
+		return nil, err
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	conn, err := s.getConn(w, wsConn)
+	if err != nil {
+		return nil, err
+	}
+	return FetchFuncs(conn, c.Scope)
+}
+
 func (s *Settings) FetchEnums(c *ForScope, wsConn *websocket.Conn) ([]*Enum, error) {
 	w, err := s.getWorkspace(c.ID)
 	if err != nil {

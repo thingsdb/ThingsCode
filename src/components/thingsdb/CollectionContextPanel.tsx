@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, Flex, Text } from '@radix-ui/themes';
 import { ChevronDownIcon, ChevronRightIcon } from '@radix-ui/react-icons';
 import { RoomsPanel, TasksPanel, ThingExplorer } from '../thingsdb';
-import { ProceduresPanel, EnumsPanel, TypesPanel } from '../schema';
+import { ProceduresPanel, EnumsPanel, TypesPanel, FuncsPanel } from '../schema';
 import { HistoryPanel } from '../studio';
 import { ModulesPanel } from '../module';
 
@@ -70,6 +70,21 @@ export default function CollectionContextPanel({ scope, requireCommit }: Collect
           {openSection === 'tasks' ? <ChevronDownIcon color="gray" /> : <ChevronRightIcon color="gray" />}
         </Flex>
         {openSection === 'tasks' && <TasksPanel scope={scope} />}
+      </Card>
+
+      {/* FUNCTIONS */}
+      <Card size="1" variant="ghost" style={{ padding: '15px', backgroundColor: 'var(--gray-2)', borderBottom: '1px solid var(--gray-4)', borderRadius: 0 }}>
+        <Flex
+          align="center"
+          justify="between"
+          py="1"
+          className="cursor-pointer select-none"
+          onClick={() => { toggleSection('funcs'); }}
+        >
+          <Text size="2" weight="bold">Functions</Text>
+          {openSection === 'funcs' ? <ChevronDownIcon color="gray" /> : <ChevronRightIcon color="gray" />}
+        </Flex>
+        {openSection === 'funcs' && <FuncsPanel scope={scope} />}
       </Card>
 
       {/* PROCEDURES */}

@@ -59,6 +59,12 @@ func FetchProcedures(conn *thingsdb.Conn, scope string) ([]Procedure, error) {
 	return procedures, err
 }
 
+func FetchFuncs(conn *thingsdb.Conn, scope string) ([]Func, error) {
+	var funcs []Func
+	err := conn.QueryInto(scope, "funcs_info();", nil, &funcs)
+	return funcs, err
+}
+
 func FetchEnums(conn *thingsdb.Conn, scope string) ([]*Enum, error) {
 	var enums []*Enum
 	if err := conn.QueryInto(scope, "enums_info();", nil, &enums); err != nil {
@@ -161,6 +167,7 @@ type FetchInterfacesReq struct {
 	include_wpo_types  bool
 	include_wpo_names  bool
 	include_enums      bool
+	include_funcs      bool
 	include_procedures bool
 	include_modules    bool
 }
@@ -173,6 +180,7 @@ func (r FetchInterfacesReq) ToMap() map[string]any {
 		"include_wpo_types":  r.include_wpo_types,
 		"include_wpo_names":  r.include_wpo_names,
 		"include_enums":      r.include_enums,
+		"include_funcs":      r.include_funcs,
 		"include_procedures": r.include_procedures,
 		"include_modules":    r.include_modules,
 	}

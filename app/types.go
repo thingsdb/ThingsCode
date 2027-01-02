@@ -347,6 +347,15 @@ type Procedure struct {
 	Arguments       []string `msgpack:"arguments" json:"arguments"`
 }
 
+type Func struct {
+	Name            string   `msgpack:"name" json:"name"`
+	WithSideEffects bool     `msgpack:"with_side_effects" json:"withSideEffects"`
+	CreatedAt       uint64   `msgpack:"created_at" json:"createdAt"`
+	Definition      string   `msgpack:"definition" json:"definition,omitempty"`
+	Doc             string   `msgpack:"doc" json:"doc,omitempty"`
+	Arguments       []string `msgpack:"arguments" json:"arguments"`
+}
+
 type Enum struct {
 	Name       string  `msgpack:"name" json:"name"`
 	EnumId     uint64  `msgpack:"enum_id" json:"enumId"`
