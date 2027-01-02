@@ -116,7 +116,7 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
         console.warn('Received non-JSON message:', event.data);
       }
     };
-  }, [appendWarning, setNodeStatus, appendEmitEvent]);
+  }, [appendWarning, setNodeStatus, appendEmitEvent, setSession]);
 
   const emit = useCallback(
     <TResponse = unknown>(

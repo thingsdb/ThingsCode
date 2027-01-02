@@ -41,8 +41,10 @@ export function EventProvider({children}: EventProviderProps) {
 
   const clearSession = useCallback((scope: string) => {
     setSessions((prev) => {
-      const { [scope]: _, ...rest } = prev;
-      return rest;
+      if (!prev || !(scope in prev)) return prev;
+      const next = { ...prev };
+      delete next[scope];
+      return next;
     });
   }, []);
 
